@@ -21,10 +21,15 @@ public:
     static const char* gestureToString(TouchGesture gesture);
 
 private:
+    static void IRAM_ATTR onInterrupt(void* arg);
+    bool readRegisters(uint8_t& raw_gesture, uint8_t& points, uint8_t& x_high, uint8_t& x_low, uint8_t& y_high, uint8_t& y_low);
+
     int pin_sda;
     int pin_scl;
     int pin_rst;
     int pin_irq;
+
+    volatile bool irq_pending = false;
 
     TouchGesture current_gesture = TouchGesture::NONE;
     TouchGesture pending_gesture = TouchGesture::NONE;

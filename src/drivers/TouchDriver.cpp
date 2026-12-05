@@ -1,9 +1,40 @@
 #include "drivers/TouchDriver.h"
 
 
+namespace
+{
+
+TouchGesture decodeRawGesture(uint8_t raw_gesture)
+{
+    switch (raw_gesture)
+    {
+        case 0x01: return TouchGesture::SWIPE_DOWN;
+        case 0x02: return TouchGesture::SWIPE_UP;
+        case 0x03: return TouchGesture::SWIPE_LEFT;
+        case 0x04: return TouchGesture::SWIPE_RIGHT;
+        case 0x05: return TouchGesture::TAP;
+        case 0x0B: return TouchGesture::DOUBLE_TAP;
+        case 0x0C: return TouchGesture::LONG_PRESS;
+        default:   return TouchGesture::NONE;
+    }
+}
+
+} // namespace
+
+
 TouchDriver::TouchDriver()
     : pin_sda(4), pin_scl(5), pin_rst(1), pin_irq(0)
 {
+}
+
+
+void IRAM_ATTR TouchDriver::onInterrupt(void* arg)
+{
+    TouchDriver* self = static_cast<TouchDriver*>(arg);
+    if (self != nullptr)
+    {
+        self->irq_pending = true;
+    }
 }
 
 
@@ -14,26 +45,52 @@ bool TouchDriver::begin(int sda, int scl, int rst, int irq)
     pin_rst = rst;
     pin_irq = irq;
 
-    // Hardware reset sequence for CST816
+    // Hardware reset sequence for CST816D
     if (pin_rst >= 0)
     {
         pinMode(pin_rst, OUTPUT);
         digitalWrite(pin_rst, LOW);
-        delay(30);
+        delay(20);
         digitalWrite(pin_rst, HIGH);
-        delay(50);
+        delay(150);
     }
 
     if (pin_irq >= 0)
     {
         pinMode(pin_irq, INPUT_PULLUP);
+        attachInterruptArg(digitalPinToInterrupt(pin_irq), onInterrupt, this, FALLING);
     }
 
     Wire.begin(pin_sda, pin_scl, 400000);
+    Wire.setTimeOut(50); // Prevent I2C calls from ever blocking indefinitely
 
     // Test communication
     Wire.beginTransmission(CST816_ADDR);
-    return (Wire.endTransmission() == 0);
+    return (Wire.endTransmission(true) == 0);
+}
+
+
+bool TouchDriver::readRegisters(uint8_t& raw_gesture, uint8_t& points, uint8_t& x_high, uint8_t& x_low, uint8_t& y_high, uint8_t& y_low)
+{
+    Wire.beginTransmission(CST816_ADDR);
+    Wire.write(0x01);
+    if (Wire.endTransmission(true) != 0)
+    {
+        return false;
+    }
+
+    if (Wire.requestFrom((int)CST816_ADDR, 6, true) != 6)
+    {
+        return false;
+    }
+
+    raw_gesture = Wire.read();
+    points      = Wire.read();
+    x_high      = Wire.read();
+    x_low       = Wire.read();
+    y_high      = Wire.read();
+    y_low       = Wire.read();
+    return true;
 }
 
 
@@ -42,34 +99,34 @@ bool TouchDriver::update()
     current_gesture = TouchGesture::NONE;
     uint32_t now = millis();
 
-    // 1. Rate-limit I2C polling to every 15ms
-    if (now - last_poll_time < 15)
+    // Only read I2C when a hardware touch interrupt fired (or INT is active LOW),
+    // OR periodically while a finger is held down.
+    // When idle, zero I2C traffic occurs so we never conflict with CST816D auto-sleep.
+    bool has_irq = irq_pending;
+    if (!has_irq && !is_touching)
+    {
+        if (pin_irq >= 0 && digitalRead(pin_irq) == LOW && (now - last_poll_time >= 15))
+        {
+            has_irq = true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    if (!has_irq && (now - last_poll_time < 20))
     {
         return false;
     }
+
+    irq_pending = false;
     last_poll_time = now;
 
-    // 2. Read 6 bytes starting from register 0x01
-    bool packet_valid = false;
     uint8_t raw_gesture = 0;
     uint8_t points = 0;
     uint8_t x_high = 0, x_low = 0, y_high = 0, y_low = 0;
-
-    Wire.beginTransmission(CST816_ADDR);
-    Wire.write(0x01);
-    if (Wire.endTransmission(false) == 0)
-    {
-        if (Wire.requestFrom((int)CST816_ADDR, 6) == 6)
-        {
-            raw_gesture = Wire.read();
-            points      = Wire.read();
-            x_high      = Wire.read();
-            x_low       = Wire.read();
-            y_high      = Wire.read();
-            y_low       = Wire.read();
-            packet_valid = true;
-        }
-    }
+    bool packet_valid = readRegisters(raw_gesture, points, x_high, x_low, y_high, y_low);
 
     // Event type in upper 2 bits of byte 2: 0=Down, 1=Up/Release, 2=Contact/Move
     uint8_t event_type = (x_high >> 6) & 0x03;
@@ -95,34 +152,37 @@ bool TouchDriver::update()
         // Latch any hardware gesture detected during the continuous swipe
         if (pending_gesture == TouchGesture::NONE && raw_gesture != 0)
         {
-            switch (raw_gesture)
-            {
-                case 0x01: pending_gesture = TouchGesture::SWIPE_DOWN; break;
-                case 0x02: pending_gesture = TouchGesture::SWIPE_UP; break;
-                case 0x03: pending_gesture = TouchGesture::SWIPE_LEFT; break;
-                case 0x04: pending_gesture = TouchGesture::SWIPE_RIGHT; break;
-                case 0x05: pending_gesture = TouchGesture::TAP; break;
-                case 0x0B: pending_gesture = TouchGesture::DOUBLE_TAP; break;
-                case 0x0C: pending_gesture = TouchGesture::LONG_PRESS; break;
-                default:   break;
-            }
+            pending_gesture = decodeRawGesture(raw_gesture);
         }
 
-        // NEVER emit an event while the finger is actively in contact!
+        // Never emit an event while the finger is actively in contact
         return false;
     }
     else
     {
-        // No active contact.
-        // The finger has truly lifted ONLY IF:
-        // 1. We were touching, AND
-        // 2. Either an explicit hardware UP packet arrived (event_type == 1) OR
-        //    at least 80ms of silence has passed since the last touch packet.
-        if (is_touching && ((event_type == 1) || (now - last_touch_seen_ms >= 80)))
-        {
-            is_touching = false; // Officially released!
+        // Release detected via explicit Up/0-points packet OR 80ms silence timeout
+        bool explicit_release = packet_valid && ((event_type == 1) || (points == 0));
 
-            // If hardware didn't report a gesture code, calculate vector displacement
+        // Capture coordinates and gesture from an explicit release packet (e.g., quick tap)
+        if (explicit_release)
+        {
+            if (event_type == 1 || points > 0)
+            {
+                touch_x = ((x_high & 0x0F) << 8) | x_low;
+                touch_y = ((y_high & 0x0F) << 8) | y_low;
+            }
+            if (pending_gesture == TouchGesture::NONE && raw_gesture != 0)
+            {
+                pending_gesture = decodeRawGesture(raw_gesture);
+            }
+        }
+
+        if ((is_touching && (explicit_release || (now - last_touch_seen_ms >= 80))) ||
+            (!is_touching && explicit_release && pending_gesture != TouchGesture::NONE))
+        {
+            is_touching = false;
+
+            // Fallback displacement vector calculation if hardware didn't flag a gesture
             if (pending_gesture == TouchGesture::NONE)
             {
                 int16_t dx = touch_x - start_x;
@@ -149,7 +209,7 @@ bool TouchDriver::update()
                 current_gesture = pending_gesture;
                 pending_gesture = TouchGesture::NONE;
                 last_gesture_time = now;
-                return true; // TRIGGER EVENT ONLY AFTER RELEASING!
+                return true;
             }
 
             pending_gesture = TouchGesture::NONE;
