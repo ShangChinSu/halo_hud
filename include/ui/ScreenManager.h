@@ -19,7 +19,7 @@ public:
     void prevScreen();
     void setScreen(size_t index);
 
-    void processGesture(TouchGesture gesture);
+    void processGesture(TouchGesture gesture, int16_t x = -1, int16_t y = -1);
     void render(const RideMetrics& metrics);
 
     size_t getActiveIndex() const { return current_index; }

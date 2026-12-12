@@ -1,55 +1,57 @@
 #include "ui/ClockScreen.h"
+#include "ui/CircularWidgets.h"
 
 using namespace colors;
 
 
 void ClockScreen::onEnter(Arduino_GFX* gfx)
 {
-    last_hour = -1;
-    last_min  = -1;
-    last_sec  = -1;
-    last_day  = -1;
+    last_hour       = -1;
+    last_min        = -1;
+    last_sec        = -1;
+    last_day        = -1;
+    last_time_valid = false;
+    last_battery    = 255;
 }
 
 
 void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
 {
-    // Retrieve system time
+    // Retrieve system time safely
     time_t raw_time = time(nullptr);
-    struct tm timeinfo;
-    localtime_r(&raw_time, &timeinfo);
+    struct tm timeinfo = {};
+    bool conv_ok = (localtime_r(&raw_time, &timeinfo) != nullptr);
 
     // If NTP has not synced yet, fallback to elapsed uptime as clock
-    bool time_valid = (timeinfo.tm_year >= (2020 - 1900));
-    int hour = time_valid ? timeinfo.tm_hour : ((millis() / 3600000) % 24);
-    int min  = time_valid ? timeinfo.tm_min  : ((millis() / 60000) % 60);
-    int sec  = time_valid ? timeinfo.tm_sec  : ((millis() / 1000) % 60);
+    bool time_valid = conv_ok && (timeinfo.tm_year >= (2020 - 1900));
+    uint32_t up_sec = millis() / 1000;
+    int hour = time_valid ? timeinfo.tm_hour : ((up_sec / 3600) % 24);
+    int min  = time_valid ? timeinfo.tm_min  : ((up_sec / 60) % 60);
+    int sec  = time_valid ? timeinfo.tm_sec  : (up_sec % 60);
+    if (sec < 0) sec = 0;
+    if (sec > 59) sec = 59;
     int day  = time_valid ? timeinfo.tm_mday : 1;
 
     if (force_redraw)
     {
         gfx->fillScreen(BLACK);
 
-        // Circular outer accent ring (Sport Green)
-        gfx->drawCircle(120, 120, 118, GREEN);
-        gfx->drawCircle(120, 120, 117, GREEN);
-
         // Dividers
         gfx->drawFastHLine(45, 65, 150, DARKGREY);
         gfx->drawFastHLine(45, 160, 150, DARKGREY);
 
-        // Page indicator dots at bottom (3 dots: rightmost active)
-        gfx->drawCircle(104, 215, 3, DARKGREY);
-        gfx->drawCircle(120, 215, 3, DARKGREY);
-        gfx->fillCircle(136, 215, 3, GREEN);
+        // Page indicator dots at bottom (4 pages: 3rd active)
+        ui::drawPageDots(gfx, 2, 4, GREEN);
     }
 
-    // Date header (Top, Y = 40)
-    if (force_redraw || last_day != day)
+    bool validity_changed = (last_time_valid != time_valid);
+
+    // Date header (Top, Y = 42)
+    if (force_redraw || validity_changed || last_day != day)
     {
         last_day = day;
         char date_buf[24];
-        if (time_valid)
+        if (time_valid && timeinfo.tm_wday >= 0 && timeinfo.tm_wday < 7 && timeinfo.tm_mon >= 0 && timeinfo.tm_mon < 12)
         {
             const char* days[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
             const char* months[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
@@ -61,15 +63,21 @@ void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool forc
             snprintf(date_buf, sizeof(date_buf), "CLOCK (LOCAL)");
         }
 
+        if (!force_redraw && validity_changed)
+        {
+            gfx->fillRect(36, 40, 168, 18, BLACK);
+        }
+
         gfx->setTextColor(LIGHTGREY, BLACK);
         gfx->setTextSize(2);
         int date_len = strlen(date_buf);
         int x_pos = 120 - (date_len * 6); // approx 12px per char width
+        if (x_pos < 0) x_pos = 0;
         gfx->setCursor(x_pos, 42);
         gfx->print(date_buf);
     }
 
-    // Main Time: HH:MM (Center, Y = 80, Large Font size 5)
+    // Main Time: HH:MM (Center, Y = 85, Large Font size 5)
     if (force_redraw || last_hour != hour || last_min != min)
     {
         last_hour = hour;
@@ -84,9 +92,36 @@ void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool forc
         gfx->print(time_buf);
     }
 
-    // Seconds: :SS (Center below HH:MM, Y = 135)
+    // Seconds: circular outer ring indicator + :SS readout
     if (force_redraw || last_sec != sec)
     {
+        if (force_redraw)
+        {
+            for (int i = 0; i < 60; ++i)
+            {
+                ui::drawRingSegment(gfx, i, (i <= sec) ? GREEN : DARKGREY);
+            }
+        }
+        else if (sec > last_sec)
+        {
+            for (int i = last_sec + 1; i <= sec; ++i)
+            {
+                ui::drawRingSegment(gfx, i, GREEN);
+            }
+        }
+        else
+        {
+            // Wrapped around to the start of a new minute
+            for (int i = sec + 1; i <= last_sec; ++i)
+            {
+                ui::drawRingSegment(gfx, i, DARKGREY);
+            }
+            for (int i = 0; i <= sec; ++i)
+            {
+                ui::drawRingSegment(gfx, i, GREEN);
+            }
+        }
+
         last_sec = sec;
 
         char sec_buf[16];
@@ -99,15 +134,18 @@ void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool forc
     }
 
     // Bottom Information (Y = 175)
-    if (force_redraw)
+    if (force_redraw || validity_changed || last_battery != metrics.battery_percent)
     {
+        last_time_valid = time_valid;
+        last_battery    = metrics.battery_percent;
+
         gfx->setTextColor(LIGHTGREY, BLACK);
         gfx->setTextSize(1);
         gfx->setCursor(55, 175);
-        gfx->printf("BAT: %d%%", metrics.battery_percent);
+        gfx->printf("BAT: %d%% ", metrics.battery_percent);
 
         gfx->setCursor(140, 175);
-        gfx->print(time_valid ? "NTP SYNC" : "UPTIME");
+        gfx->print(time_valid ? "NTP SYNC" : "UPTIME  ");
     }
 }
 

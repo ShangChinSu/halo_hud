@@ -18,4 +18,6 @@ private:
     int last_min = -1;
     int last_sec = -1;
     int last_day = -1;
+    bool last_time_valid = false;
+    uint8_t last_battery = 255;
 };

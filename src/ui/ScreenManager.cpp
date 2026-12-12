@@ -76,7 +76,7 @@ void ScreenManager::setScreen(size_t index)
 }
 
 
-void ScreenManager::processGesture(TouchGesture gesture)
+void ScreenManager::processGesture(TouchGesture gesture, int16_t x, int16_t y)
 {
     if (gesture == TouchGesture::NONE) return;
 
@@ -102,10 +102,10 @@ void ScreenManager::processGesture(TouchGesture gesture)
     }
     else
     {
-        // Delegate other gestures (tap, swipe up/down) to active screen
+        // Delegate other gestures (tap, swipe up/down) with coordinates to active screen
         if (screens[current_index])
         {
-            screens[current_index]->handleGesture(gesture);
+            screens[current_index]->handleTouch(gesture, x, y);
         }
     }
 }
