@@ -1,4 +1,5 @@
 #include "ui/DashboardScreen.h"
+#include "ui/CircularWidgets.h"
 
 using namespace colors;
 
@@ -39,10 +40,8 @@ void DashboardScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool 
         gfx->setCursor(55, 188);
         gfx->print("TIME:");
 
-        // Page indicator dots at bottom (3 dots: left active)
-        gfx->fillCircle(104, 215, 3, 0x07FF);
-        gfx->drawCircle(120, 215, 3, 0x39E7);
-        gfx->drawCircle(136, 215, 3, 0x39E7);
+        // Page indicator dots at bottom (4 pages: 1st active)
+        ui::drawPageDots(gfx, 0, 4, 0x07FF);
     }
 
     // Top status indicator (Recording state + Battery)

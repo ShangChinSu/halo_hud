@@ -13,6 +13,7 @@
 #include "ui/DashboardScreen.h"
 #include "ui/TripStatsScreen.h"
 #include "ui/ClockScreen.h"
+#include "ui/TimerScreen.h"
 
 
 // * Hardware Display Setup
@@ -28,6 +29,7 @@ ScreenManager screen_manager(gfx);
 DashboardScreen dashboard_screen;
 TripStatsScreen trip_stats_screen;
 ClockScreen clock_screen;
+TimerScreen timer_screen;
 
 // * Telemetry State
 RideMetrics ride_metrics;
@@ -115,6 +117,7 @@ void setup()
 	screen_manager.addScreen(&dashboard_screen);
 	screen_manager.addScreen(&trip_stats_screen);
 	screen_manager.addScreen(&clock_screen);
+	screen_manager.addScreen(&timer_screen);
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
 	// 4. Initial Sample Telemetry
@@ -144,9 +147,16 @@ void loop()
 		TouchGesture gesture = touch.getGesture();
 		if (gesture != TouchGesture::NONE)
 		{
-			Serial.printf("[Touch] Gesture: %s\n", TouchDriver::gestureToString(gesture));
-			screen_manager.processGesture(gesture);
+			Serial.printf("[Touch] Gesture: %s (%d, %d)\n", TouchDriver::gestureToString(gesture), touch.getX(), touch.getY());
+			screen_manager.processGesture(gesture, touch.getX(), touch.getY());
 		}
+	}
+
+	// 2. Background Rest / Hydration Timer (auto-switches to Timer page on alert)
+	if (timer_screen.update())
+	{
+		Serial.println("[Timer] Reminder expired! Drink water / take a rest.");
+		screen_manager.setScreen(3);
 	}
 
 	// 2. Poll IMU sensor if available (10 Hz update)
