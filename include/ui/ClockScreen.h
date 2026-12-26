@@ -19,5 +19,7 @@ private:
     int last_sec = -1;
     int last_day = -1;
     bool last_time_valid = false;
+    int last_wifi_status = -1;
+    uint8_t last_wifi_reason = 255;
     uint8_t last_battery = 255;
 };

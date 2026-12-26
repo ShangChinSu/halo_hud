@@ -1,17 +1,21 @@
 #include "ui/ClockScreen.h"
 #include "ui/CircularWidgets.h"
+#include "app_wifi.h"
+#include <WiFi.h>
 
 using namespace colors;
 
 
 void ClockScreen::onEnter(Arduino_GFX* gfx)
 {
-    last_hour       = -1;
-    last_min        = -1;
-    last_sec        = -1;
-    last_day        = -1;
-    last_time_valid = false;
-    last_battery    = 255;
+    last_hour        = -1;
+    last_min         = -1;
+    last_sec         = -1;
+    last_day         = -1;
+    last_time_valid  = false;
+    last_wifi_status = -1;
+    last_wifi_reason = 255;
+    last_battery     = 255;
 }
 
 
@@ -134,18 +138,48 @@ void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool forc
     }
 
     // Bottom Information (Y = 175)
-    if (force_redraw || validity_changed || last_battery != metrics.battery_percent)
+    int wifi_status = static_cast<int>(WiFi.status());
+    uint8_t wifi_reason = wifi::lastDisconnectReason();
+    bool wifi_connected = (wifi_status == WL_CONNECTED);
+    if (force_redraw || validity_changed || last_wifi_status != wifi_status ||
+        last_wifi_reason != wifi_reason || last_battery != metrics.battery_percent)
     {
-        last_time_valid = time_valid;
-        last_battery    = metrics.battery_percent;
+        last_time_valid  = time_valid;
+        last_wifi_status = wifi_status;
+        last_wifi_reason = wifi_reason;
+        last_battery     = metrics.battery_percent;
 
         gfx->setTextColor(LIGHTGREY, BLACK);
         gfx->setTextSize(1);
-        gfx->setCursor(55, 175);
+        gfx->setCursor(50, 175);
         gfx->printf("BAT: %d%% ", metrics.battery_percent);
 
-        gfx->setCursor(140, 175);
-        gfx->print(time_valid ? "NTP SYNC" : "UPTIME  ");
+        gfx->setTextColor(time_valid ? GREEN : (wifi_connected ? YELLOW : ORANGE), BLACK);
+        gfx->setCursor(116, 175);
+        if (time_valid)
+        {
+            gfx->print("NTP OK        ");
+        }
+        else if (wifi_connected)
+        {
+            gfx->print("WAIT NTP      ");
+        }
+        else
+        {
+            int8_t rssi = wifi::scannedRssi();
+            if (rssi == 0)
+            {
+                gfx->print("NO 2.4G AP    ");
+            }
+            else if (wifi_reason != 0)
+            {
+                gfx->printf("W%d R%u %d   ", wifi_status, wifi_reason, static_cast<int>(rssi));
+            }
+            else
+            {
+                gfx->printf("NO WIFI:%d     ", wifi_status);
+            }
+        }
     }
 }
 
