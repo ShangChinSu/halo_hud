@@ -14,6 +14,9 @@
 #include "ui/TripStatsScreen.h"
 #include "ui/ClockScreen.h"
 #include "ui/TimerScreen.h"
+#include "ui/LvglDashboard.h"
+#include "serial_hil_receiver.h"
+#include <lvgl.h>
 
 
 // * Hardware Display Setup
@@ -33,10 +36,14 @@ TimerScreen timer_screen;
 
 // * Telemetry State
 RideMetrics ride_metrics;
+SerialHilReceiver serial_hil_receiver(3000);
 
 // * Timing
 uint32_t last_ui_tick = 0;
 uint32_t last_sim_tick = 0;
+uint32_t last_wifi_retry_tick = 0;
+uint32_t last_lvgl_tick = 0;
+bool ntp_synced_on_connect = false;
 
 
 /**
@@ -83,7 +90,9 @@ void setup()
 	pinMode(TFT_BL, OUTPUT);
 	digitalWrite(TFT_BL, HIGH);
 
-	if (!gfx->begin())
+	// GC9A01 is normally stable on ESP32 SPI clocks up to the ESP32-C3/APB
+	// limit. Set explicitly so GFX's ESP32 40 MHz default is not used.
+	if (!gfx->begin(80000000))
 	{
 		Serial.println("[Display] Initialization failed!");
 	}
@@ -91,6 +100,8 @@ void setup()
 	{
 		Serial.println("[Display] GC9A01 Ready.");
 	}
+
+	lvgl_dashboard::init(gfx);
 
 	// 2. Initialize Touch Controller (CST816D)
 	if (touch.begin(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT))
@@ -134,12 +145,35 @@ void setup()
 	// 5. Connect WiFi & sync time (non-blocking timeout)
 	wifi::initialization();
 	configTime(system_config::gmtOffset_sec, system_config::daylightOffset_sec, system_config::ntpServer1, system_config::ntpServer2);
+	ntp_synced_on_connect = (WiFi.status() == WL_CONNECTED);
 }
 
 
 void loop()
 {
 	uint32_t now = millis();
+	if (now - last_lvgl_tick >= 5)
+	{
+		last_lvgl_tick = now;
+		lv_timer_handler();
+	}
+	serial_hil_receiver.update();
+	bool hil_active = serial_hil_receiver.hasReceivedPacket();
+	BikeState hil_state;
+	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
+	{
+		ride_metrics.speed_kph = hil_state.speed_kmh;
+		ride_metrics.avg_speed_kph = hil_state.avg_speed_kmh;
+		ride_metrics.trip_distance_km = hil_state.distance_km;
+		ride_metrics.moving_time_sec = hil_state.ride_time_sec;
+		ride_metrics.cadence_rpm = static_cast<uint16_t>(hil_state.cadence_rpm);
+	}
+	ImuState hil_imu;
+	if (serial_hil_receiver.getLatestImu(hil_imu))
+	{
+		ride_metrics.grade_percent = hil_imu.slope_deg;
+		ride_metrics.pitch_deg = hil_imu.roll_deg;
+	}
 
 	// 1. Poll Touch & Gestures
 	if (touch.update())
@@ -160,19 +194,35 @@ void loop()
 	}
 
 	// 2. Poll IMU sensor if available (10 Hz update)
-	if (imu.isConnected())
+	if (imu.isConnected() && !hil_active)
 	{
 		imu.update();
 		ride_metrics.grade_percent = imu.getGradePercent();
 		ride_metrics.pitch_deg     = imu.getPitchDeg();
 	}
 
-	// 3. Telemetry update (1 Hz simulation to showcase live dashboard)
+	// 3. Handle background WiFi retry / SNTP trigger upon connect
+	if (WiFi.status() == WL_CONNECTED)
+	{
+		if (!ntp_synced_on_connect)
+		{
+			ntp_synced_on_connect = true;
+			Serial.println("[WiFi] Connected in background! Syncing NTP time...");
+			configTime(system_config::gmtOffset_sec, system_config::daylightOffset_sec, system_config::ntpServer1, system_config::ntpServer2);
+		}
+	}
+	else if (now - last_wifi_retry_tick >= 15000)
+	{
+		last_wifi_retry_tick = now;
+		wifi::retryConnect();
+	}
+
+	// 4. Telemetry update (1 Hz simulation to showcase live dashboard)
 	if (now - last_sim_tick >= 1000)
 	{
 		last_sim_tick = now;
 
-		if (ride_metrics.is_recording)
+		if (ride_metrics.is_recording && !hil_active)
 		{
 			ride_metrics.moving_time_sec++;
 			ride_metrics.trip_distance_km += (ride_metrics.speed_kph / 3600.0f);
