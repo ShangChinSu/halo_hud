@@ -1,0 +1,200 @@
+#include "ui/LvglDashboard.h"
+#include "ui/speed_base_image.h"
+
+#include <lvgl.h>
+#include <stdio.h>
+#include <math.h>
+
+namespace
+{
+Arduino_GFX* display_gfx = nullptr;
+lv_disp_draw_buf_t draw_buf;
+lv_disp_drv_t display_driver;
+lv_color_t buf1[240 * 40];
+lv_color_t buf2[240 * 40];
+
+lv_obj_t* dashboard_screen = nullptr;
+lv_obj_t* base_image = nullptr;
+lv_obj_t* mask_obj = nullptr;
+lv_obj_t* arc = nullptr;
+lv_obj_t* speed_label = nullptr;
+lv_obj_t* unit_label = nullptr;
+lv_obj_t* avg_label = nullptr;
+lv_obj_t* time_label = nullptr;
+
+SpeedUiConfig ui_config;
+bool initialized = false;
+float last_speed = NAN;
+int16_t mask_rendered_height = -1;
+
+void flush_display(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_p)
+{
+    if (display_gfx)
+    {
+        int32_t width = area->x2 - area->x1 + 1;
+        int32_t height = area->y2 - area->y1 + 1;
+        display_gfx->draw16bitRGBBitmap(area->x1, area->y1,
+                                        reinterpret_cast<uint16_t*>(color_p),
+                                        width, height);
+    }
+    lv_disp_flush_ready(drv);
+}
+
+void set_arc_color(lv_color_t color)
+{
+    lv_obj_set_style_arc_color(arc, color, LV_PART_INDICATOR);
+}
+
+lv_color_t lerp_rgb(uint8_t r0, uint8_t g0, uint8_t b0,
+                    uint8_t r1, uint8_t g1, uint8_t b1, float t)
+{
+    t = constrain(t, 0.0f, 1.0f);
+    return lv_color_make((uint8_t)(r0 + (r1 - r0) * t),
+                         (uint8_t)(g0 + (g1 - g0) * t),
+                         (uint8_t)(b0 + (b1 - b0) * t));
+}
+}
+
+namespace lvgl_dashboard
+{
+
+void init(Arduino_GFX* gfx)
+{
+    display_gfx = gfx;
+    lv_init();
+
+    lv_disp_draw_buf_init(&draw_buf, buf1, buf2, 240 * 40);
+    lv_disp_drv_init(&display_driver);
+    display_driver.hor_res = 240;
+    display_driver.ver_res = 240;
+    display_driver.draw_buf = &draw_buf;
+    display_driver.flush_cb = flush_display;
+    lv_disp_drv_register(&display_driver);
+
+    dashboard_screen = lv_obj_create(NULL);
+    lv_obj_remove_style_all(dashboard_screen);
+    lv_obj_set_size(dashboard_screen, 240, 240);
+    lv_obj_set_style_bg_color(dashboard_screen, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_opa(dashboard_screen, LV_OPA_COVER, 0);
+
+    base_image = lv_img_create(dashboard_screen);
+    lv_img_set_src(base_image, &speed_base_image);
+    lv_obj_set_pos(base_image, 0, 0);
+
+    mask_obj = lv_obj_create(dashboard_screen);
+    lv_obj_remove_style_all(mask_obj);
+    lv_obj_set_size(mask_obj, 240, 240);
+    lv_obj_set_align(mask_obj, LV_ALIGN_TOP_MID);
+    lv_obj_set_style_bg_color(mask_obj, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_opa(mask_obj, LV_OPA_COVER, 0);
+    mask_rendered_height = 240;
+
+    arc = lv_arc_create(dashboard_screen);
+    lv_obj_set_size(arc, 224, 224);
+    lv_obj_center(arc);
+    lv_arc_set_bg_angles(arc, 150, 30);
+    lv_arc_set_rotation(arc, 0);
+    lv_arc_set_range(arc, 0, 100);
+    lv_arc_set_mode(arc, LV_ARC_MODE_NORMAL);
+    lv_obj_set_style_arc_width(arc, 8, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(arc, 8, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(arc, lv_color_hex(0x334455), LV_PART_MAIN);
+
+    speed_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(speed_label, &lv_font_montserrat_48, 0);
+    lv_obj_set_style_text_color(speed_label, lv_color_white(), 0);
+    lv_obj_align(speed_label, LV_ALIGN_CENTER, 0, -20);
+
+    unit_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(unit_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(unit_label, lv_color_white(), 0);
+    lv_label_set_text(unit_label, "KM/H");
+    lv_obj_align(unit_label, LV_ALIGN_CENTER, 0, 32);
+
+    avg_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(avg_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(avg_label, lv_color_white(), 0);
+    lv_obj_align(avg_label, LV_ALIGN_BOTTOM_MID, 0, -32);
+
+    time_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(time_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(time_label, lv_color_white(), 0);
+    lv_obj_align(time_label, LV_ALIGN_BOTTOM_MID, 0, -14);
+
+    lv_scr_load(dashboard_screen);
+    initialized = true;
+}
+
+void show()
+{
+    if (dashboard_screen) lv_obj_clear_flag(dashboard_screen, LV_OBJ_FLAG_HIDDEN);
+    if (dashboard_screen) lv_scr_load(dashboard_screen);
+}
+
+void hide()
+{
+    if (dashboard_screen) lv_obj_add_flag(dashboard_screen, LV_OBJ_FLAG_HIDDEN);
+}
+
+void update(const RideMetrics& metrics)
+{
+    if (!initialized) return;
+
+    float speed = fmaxf(0.0f, metrics.speed_kph);
+    float arc_max = ui_config.arc_max_speed > 0.0f ? ui_config.arc_max_speed : 1.0f;
+    float reveal = constrain(speed / arc_max, 0.0f, 1.0f);
+    int target_mask = (int)lroundf((1.0f - reveal) * 240.0f);
+    if (target_mask <= 0 || target_mask >= 240 ||
+        mask_rendered_height < 0 || abs(target_mask - mask_rendered_height) >= 2)
+    {
+        lv_obj_set_height(mask_obj, target_mask);
+        mask_rendered_height = target_mask;
+    }
+
+    if (!isnan(last_speed) && fabsf(speed - last_speed) < 0.05f) return;
+    last_speed = speed;
+
+    char speed_text[16];
+    snprintf(speed_text, sizeof(speed_text), "%.1f", speed);
+    lv_label_set_text(speed_label, speed_text);
+
+    char avg_text[32];
+    snprintf(avg_text, sizeof(avg_text), "AVG %.1f", metrics.avg_speed_kph);
+    lv_label_set_text(avg_label, avg_text);
+
+    uint32_t hours = metrics.moving_time_sec / 3600;
+    uint32_t minutes = (metrics.moving_time_sec % 3600) / 60;
+    uint32_t seconds = metrics.moving_time_sec % 60;
+    char time_text[32];
+    snprintf(time_text, sizeof(time_text), "TIME %02lu:%02lu:%02lu",
+             (unsigned long)hours, (unsigned long)minutes, (unsigned long)seconds);
+    lv_label_set_text(time_label, time_text);
+
+    int arc_value = (int)roundf(fminf(speed / arc_max, 1.0f) * 100.0f);
+    lv_arc_set_value(arc, arc_value);
+
+    if (speed < ui_config.speed_mid)
+    {
+        float t = ui_config.speed_mid > 0.0f ? speed / ui_config.speed_mid : 1.0f;
+        set_arc_color(lerp_rgb(66, 221, 255, 102, 221, 255, t));
+    }
+    else if (speed < ui_config.speed_high)
+    {
+        float span = ui_config.speed_high - ui_config.speed_mid;
+        float t = span > 0.0f ? (speed - ui_config.speed_mid) / span : 1.0f;
+        set_arc_color(lerp_rgb(102, 221, 255, 124, 255, 0, t));
+    }
+    else
+    {
+        float span = arc_max - ui_config.speed_high;
+        float t = span > 0.0f ? (speed - ui_config.speed_high) / span : 1.0f;
+        set_arc_color(lerp_rgb(124, 255, 0, 255, 85, 0, t));
+    }
+}
+
+SpeedUiConfig& config()
+{
+    return ui_config;
+}
+
+}
