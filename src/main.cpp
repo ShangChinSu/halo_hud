@@ -15,6 +15,7 @@
 #include "ui/ClockScreen.h"
 #include "ui/TimerScreen.h"
 #include "ui/LvglDashboard.h"
+#include "ui/UavHudScreen.h"
 #include "serial_hil_receiver.h"
 #include <lvgl.h>
 
@@ -33,6 +34,7 @@ DashboardScreen dashboard_screen;
 TripStatsScreen trip_stats_screen;
 ClockScreen clock_screen;
 TimerScreen timer_screen;
+UavHudScreen uav_hud_screen;
 
 // * Telemetry State
 RideMetrics ride_metrics;
@@ -129,6 +131,7 @@ void setup()
 	screen_manager.addScreen(&trip_stats_screen);
 	screen_manager.addScreen(&clock_screen);
 	screen_manager.addScreen(&timer_screen);
+	screen_manager.addScreen(&uav_hud_screen);
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
 	// 4. Initial Sample Telemetry

@@ -1,7 +1,6 @@
 #include "ui/TripStatsScreen.h"
 #include "ui/CircularWidgets.h"
 
-using namespace colors;
 
 
 void TripStatsScreen::onEnter(Arduino_GFX* gfx)

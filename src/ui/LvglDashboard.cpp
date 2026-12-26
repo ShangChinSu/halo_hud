@@ -1,17 +1,19 @@
 #include "ui/LvglDashboard.h"
 #include "ui/speed_base_image.h"
+#include "ui/UavHud.h"
 
 #include <lvgl.h>
 #include <stdio.h>
 #include <math.h>
+#include <esp_heap_caps.h>
 
 namespace
 {
 Arduino_GFX* display_gfx = nullptr;
 lv_disp_draw_buf_t draw_buf;
 lv_disp_drv_t display_driver;
-lv_color_t buf1[240 * 40];
-lv_color_t buf2[240 * 40];
+lv_color_t* buf1 = nullptr;
+lv_color_t* buf2 = nullptr;
 
 lv_obj_t* dashboard_screen = nullptr;
 lv_obj_t* base_image = nullptr;
@@ -31,12 +33,23 @@ void flush_display(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_
 {
     if (display_gfx)
     {
-        int32_t width = area->x2 - area->x1 + 1;
-        int32_t height = area->y2 - area->y1 + 1;
-        display_gfx->draw16bitRGBBitmap(area->x1, area->y1,
+        int32_t x1 = area->x1 < 0 ? 0 : area->x1;
+        int32_t y1 = area->y1 < 0 ? 0 : area->y1;
+        int32_t x2 = area->x2 > 239 ? 239 : area->x2;
+        int32_t y2 = area->y2 > 239 ? 239 : area->y2;
+        int32_t width = x2 - x1 + 1;
+        int32_t height = y2 - y1 + 1;
+        if (width <= 0 || height <= 0)
+        {
+            lv_disp_flush_ready(drv);
+            return;
+        }
+        display_gfx->draw16bitRGBBitmap(x1, y1,
                                         reinterpret_cast<uint16_t*>(color_p),
                                         width, height);
     }
+    /* Arduino_GFX's synchronous 16-bit bitmap path has completed before return.
+       It is therefore safe to release this LVGL draw buffer. */
     lv_disp_flush_ready(drv);
 }
 
@@ -63,6 +76,15 @@ void init(Arduino_GFX* gfx)
     display_gfx = gfx;
     lv_init();
 
+    buf1 = static_cast<lv_color_t*>(heap_caps_malloc(240 * 40 * sizeof(lv_color_t),
+                                                     MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    buf2 = static_cast<lv_color_t*>(heap_caps_malloc(240 * 40 * sizeof(lv_color_t),
+                                                     MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    if (buf1 == nullptr || buf2 == nullptr)
+    {
+        Serial.println("[LVGL] DMA draw buffer allocation failed!");
+        return;
+    }
     lv_disp_draw_buf_init(&draw_buf, buf1, buf2, 240 * 40);
     lv_disp_drv_init(&display_driver);
     display_driver.hor_res = 240;
@@ -76,9 +98,13 @@ void init(Arduino_GFX* gfx)
     lv_obj_set_size(dashboard_screen, 240, 240);
     lv_obj_set_style_bg_color(dashboard_screen, lv_color_hex(0x000000), 0);
     lv_obj_set_style_bg_opa(dashboard_screen, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(dashboard_screen, 0, 0);
+    lv_obj_set_style_outline_width(dashboard_screen, 0, 0);
+    lv_obj_set_style_pad_all(dashboard_screen, 0, 0);
 
     base_image = lv_img_create(dashboard_screen);
     lv_img_set_src(base_image, &speed_base_image);
+    lv_obj_clear_flag(base_image, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_pos(base_image, 0, 0);
 
     mask_obj = lv_obj_create(dashboard_screen);
@@ -87,7 +113,8 @@ void init(Arduino_GFX* gfx)
     lv_obj_set_align(mask_obj, LV_ALIGN_TOP_MID);
     lv_obj_set_style_bg_color(mask_obj, lv_color_hex(0x000000), 0);
     lv_obj_set_style_bg_opa(mask_obj, LV_OPA_COVER, 0);
-    mask_rendered_height = 240;
+    lv_obj_set_height(mask_obj, 0);
+    mask_rendered_height = 0;
 
     arc = lv_arc_create(dashboard_screen);
     lv_obj_set_size(arc, 224, 224);
@@ -121,19 +148,36 @@ void init(Arduino_GFX* gfx)
     lv_obj_set_style_text_color(time_label, lv_color_white(), 0);
     lv_obj_align(time_label, LV_ALIGN_BOTTOM_MID, 0, -14);
 
+    lvgl_uav_hud::init();
     lv_scr_load(dashboard_screen);
     initialized = true;
 }
 
 void show()
 {
-    if (dashboard_screen) lv_obj_clear_flag(dashboard_screen, LV_OBJ_FLAG_HIDDEN);
-    if (dashboard_screen) lv_scr_load(dashboard_screen);
+    if (!dashboard_screen) return;
+    lv_obj_clear_flag(dashboard_screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_bg_color(dashboard_screen, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(dashboard_screen, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(base_image, LV_OBJ_FLAG_HIDDEN);
+    int target_mask = 0;
+    if (!isnan(last_speed))
+    {
+        float arc_max = ui_config.arc_max_speed > 0.0f ? ui_config.arc_max_speed : 1.0f;
+        float reveal = constrain(last_speed / arc_max, 0.0f, 1.0f);
+        target_mask = (int)lroundf((1.0f - reveal) * 240.0f);
+    }
+    lv_obj_set_height(mask_obj, target_mask);
+    mask_rendered_height = target_mask;
+    lv_obj_invalidate(dashboard_screen);
+    lv_obj_invalidate(base_image);
+    lv_scr_load(dashboard_screen);
 }
 
 void hide()
 {
-    if (dashboard_screen) lv_obj_add_flag(dashboard_screen, LV_OBJ_FLAG_HIDDEN);
+    /* ScreenManager loads the next screen immediately; do not hide/clear the
+       previous screen object or LVGL may expose an unpainted default layer. */
 }
 
 void update(const RideMetrics& metrics)

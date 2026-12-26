@@ -3,7 +3,6 @@
 #include "app_wifi.h"
 #include <WiFi.h>
 
-using namespace colors;
 
 
 void ClockScreen::onEnter(Arduino_GFX* gfx)

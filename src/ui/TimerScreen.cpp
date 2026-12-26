@@ -1,7 +1,6 @@
 #include "ui/TimerScreen.h"
 #include "ui/CircularWidgets.h"
 
-using namespace colors;
 
 
 namespace

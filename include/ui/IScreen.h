@@ -6,6 +6,17 @@
 
 
 // Standard 16-bit RGB565 color constants for GC9A01
+#undef BLACK
+#undef WHITE
+#undef RED
+#undef GREEN
+#undef BLUE
+#undef CYAN
+#undef MAGENTA
+#undef YELLOW
+#undef ORANGE
+#undef DARKGREY
+#undef LIGHTGREY
 namespace colors
 {
     constexpr uint16_t BLACK     = 0x0000;
@@ -20,6 +31,18 @@ namespace colors
     constexpr uint16_t DARKGREY  = 0x39E7;
     constexpr uint16_t LIGHTGREY = 0xC618;
 }
+
+constexpr uint16_t BLACK = colors::BLACK;
+constexpr uint16_t WHITE = colors::WHITE;
+constexpr uint16_t RED = colors::RED;
+constexpr uint16_t GREEN = colors::GREEN;
+constexpr uint16_t BLUE = colors::BLUE;
+constexpr uint16_t CYAN = colors::CYAN;
+constexpr uint16_t MAGENTA = colors::MAGENTA;
+constexpr uint16_t YELLOW = colors::YELLOW;
+constexpr uint16_t ORANGE = colors::ORANGE;
+constexpr uint16_t DARKGREY = colors::DARKGREY;
+constexpr uint16_t LIGHTGREY = colors::LIGHTGREY;
 
 
 /**
