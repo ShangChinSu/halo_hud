@@ -10,7 +10,7 @@ class TouchDriver
 public:
     TouchDriver();
 
-    bool begin(int sda, int scl, int rst, int irq);
+    bool begin(int sda, int scl, int rst, int irq, bool rotate180 = false);
     bool update();
 
     TouchGesture getGesture() const { return current_gesture; }
@@ -28,6 +28,7 @@ private:
     int pin_scl;
     int pin_rst;
     int pin_irq;
+    bool rotate180 = false;
 
     volatile bool irq_pending = false;
 

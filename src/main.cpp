@@ -10,19 +10,30 @@
 #include "drivers/TouchDriver.h"
 #include "sensors/ImuSensor.h"
 #include "ui/ScreenManager.h"
+#if HALO_PAGE_DASHBOARD
 #include "ui/DashboardScreen.h"
+#endif
+#if HALO_PAGE_TRIP_STATS
 #include "ui/TripStatsScreen.h"
+#endif
+#if HALO_PAGE_CLOCK
 #include "ui/ClockScreen.h"
+#endif
+#if HALO_PAGE_TIMER
 #include "ui/TimerScreen.h"
+#endif
 #include "ui/LvglDashboard.h"
+#if HALO_PAGE_UAV_HUD
 #include "ui/UavHudScreen.h"
+#endif
 #include "serial_hil_receiver.h"
 #include <lvgl.h>
 
 
 // * Hardware Display Setup
 Arduino_DataBus *bus = new Arduino_ESP32SPI(TFT_DC, TFT_CS, TFT_SCK, TFT_MOSI, TFT_MISO);
-Arduino_GFX *gfx = new Arduino_GC9A01(bus, TFT_RST, 0, true);
+Arduino_GFX *gfx = new Arduino_GC9A01(bus, TFT_RST,
+                                      system_config::displayUpsideDown ? 2 : 0, true);
 
 // * Touch & Sensor Subsystem
 TouchDriver touch;
@@ -30,11 +41,21 @@ ImuSensor imu;
 
 // * UI Subsystem
 ScreenManager screen_manager(gfx);
+#if HALO_PAGE_DASHBOARD
 DashboardScreen dashboard_screen;
+#endif
+#if HALO_PAGE_TRIP_STATS
 TripStatsScreen trip_stats_screen;
+#endif
+#if HALO_PAGE_CLOCK
 ClockScreen clock_screen;
+#endif
+#if HALO_PAGE_TIMER
 TimerScreen timer_screen;
+#endif
+#if HALO_PAGE_UAV_HUD
 UavHudScreen uav_hud_screen;
+#endif
 
 // * Telemetry State
 RideMetrics ride_metrics;
@@ -106,7 +127,7 @@ void setup()
 	lvgl_dashboard::init(gfx);
 
 	// 2. Initialize Touch Controller (CST816D)
-	if (touch.begin(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT))
+	if (touch.begin(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT, system_config::displayUpsideDown))
 	{
 		Serial.println("[Touch] CST816D Ready.");
 	}
@@ -127,11 +148,21 @@ void setup()
 	}
 
 	// 4. Register UI Screens
+#if HALO_PAGE_DASHBOARD
 	screen_manager.addScreen(&dashboard_screen);
+#endif
+#if HALO_PAGE_TRIP_STATS
 	screen_manager.addScreen(&trip_stats_screen);
+#endif
+#if HALO_PAGE_CLOCK
 	screen_manager.addScreen(&clock_screen);
+#endif
+#if HALO_PAGE_TIMER
 	screen_manager.addScreen(&timer_screen);
+#endif
+#if HALO_PAGE_UAV_HUD
 	screen_manager.addScreen(&uav_hud_screen);
+#endif
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
 	// 4. Initial Sample Telemetry
@@ -190,11 +221,13 @@ void loop()
 	}
 
 	// 2. Background Rest / Hydration Timer (auto-switches to Timer page on alert)
+#if HALO_PAGE_TIMER
 	if (timer_screen.update())
 	{
 		Serial.println("[Timer] Reminder expired! Drink water / take a rest.");
 		screen_manager.setScreen(3);
 	}
+#endif
 
 	// 2. Poll IMU sensor if available (10 Hz update)
 	if (imu.isConnected() && !hil_active)

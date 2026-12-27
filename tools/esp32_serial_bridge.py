@@ -73,12 +73,7 @@ def cobs_decode(encoded: bytes) -> bytes:
 class ESP32SerialClient:
     """Raw-byte serial transport. Subclasses should own source/sink semantics."""
 
-    def __init__(
-        self,
-        port: Optional[str] = None,
-        baudrate: int = DEFAULT_BAUDRATE,
-        timeout: float = DEFAULT_TIMEOUT,
-    ) -> None:
+    def __init__(self, port: Optional[str] = None, baudrate: int = DEFAULT_BAUDRATE, timeout: float = DEFAULT_TIMEOUT,) -> None:
         self.port = port
         self.baudrate = baudrate
         self.timeout = timeout
@@ -100,10 +95,7 @@ class ESP32SerialClient:
             return self
         port = self.port or self.auto_detect_port()
         if not port:
-            raise serial.SerialException(
-                "No ESP32 serial port found (looked for /dev/cu.usbmodem* "
-                "and /dev/cu.usbserial*)"
-            )
+            raise serial.SerialException("No ESP32 serial port found (looked for /dev/cu.usbmodem* " "and /dev/cu.usbserial*)")
         self._serial = serial.Serial(port=port, baudrate=self.baudrate, timeout=self.timeout)
         self.port = port
         return self
@@ -151,15 +143,7 @@ class ESP32SerialClient:
         envelope.timestamp_ms = int(time.monotonic() * 1000) & 0xFFFFFFFF
         self.send_frame(envelope.SerializeToString())
 
-    def send_bike_telemetry(
-        self,
-        speed_kmh: float,
-        avg_speed_kmh: float,
-        distance_km: float,
-        ride_time_sec: int,
-        cadence_rpm: float = 0.0,
-        ble_connected: bool = False,
-    ) -> None:
+    def send_bike_telemetry(self, speed_kmh: float, avg_speed_kmh: float, distance_km: float, ride_time_sec: int, cadence_rpm: float = 0.0, ble_connected: bool = False,) -> None:
         envelope = telemetry_pb2.TelemetryEnvelope()
         bike = envelope.bike
         bike.speed_kmh = self._finite("speed_kmh", speed_kmh)
@@ -170,17 +154,7 @@ class ESP32SerialClient:
         bike.ble_connected = bool(ble_connected)
         self._send_envelope(envelope)
 
-    def send_imu(
-        self,
-        ax: float,
-        ay: float,
-        az: float,
-        gx: float,
-        gy: float,
-        gz: float,
-        slope_deg: float,
-        roll_deg: float,
-    ) -> None:
+    def send_imu(self, ax: float, ay: float, az: float, gx: float, gy: float, gz: float, slope_deg: float, roll_deg: float,) -> None:
         envelope = telemetry_pb2.TelemetryEnvelope()
         imu = envelope.imu
         for name, value in (
@@ -228,14 +202,8 @@ def main() -> None:
                 speed = 22.5 + 22.5 * math.sin(phase)
                 slope = 8.0 * math.sin(phase * 0.5)
                 distance += max(speed, 0.0) / 3600.0 * 0.1
-                client.send_bike_telemetry(
-                    speed, speed * 0.9, distance, int(elapsed), 80.0, True
-                )
-                client.send_imu(
-                    0.1, 0.2, 9.8,
-                    0.01, 0.02, 0.03,
-                    slope, 1.5 * math.sin(phase * 0.25),
-                )
+                client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True)
+                client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03, slope, 1.5 * math.sin(phase * 0.25))
                 next_tick += 0.1
     except (serial.SerialException, ValueError) as exc:
         print(f"Serial bridge error: {exc}")

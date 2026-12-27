@@ -2,36 +2,36 @@ syntax = "proto3";
 package bike_hud;
 
 message BikeTelemetry {
-  float speed_kmh = 1;
-  float avg_speed_kmh = 2;
-  float distance_km = 3;
-  uint32 ride_time_sec = 4;
-  float cadence_rpm = 5;
-  bool ble_connected = 6;
+    float speed_kmh = 1;
+    float avg_speed_kmh = 2;
+    float distance_km = 3;
+    uint32 ride_time_sec = 4;
+    float cadence_rpm = 5;
+    bool ble_connected = 6;
 }
 
 message ImuData {
-  float ax = 1;
-  float ay = 2;
-  float az = 3;
-  float gx = 4;
-  float gy = 5;
-  float gz = 6;
-  float slope_deg = 7;
-  float roll_deg = 8;
+    float ax = 1;
+    float ay = 2;
+    float az = 3;
+    float gx = 4;
+    float gy = 5;
+    float gz = 6;
+    float slope_deg = 7;
+    float roll_deg = 8;
 }
 
 message HostInfo {
-  string title = 1;
-  string body = 2;
-  uint32 battery_pct = 3;
+    string title = 1;
+    string body = 2;
+    uint32 battery_pct = 3;
 }
 
 message TelemetryEnvelope {
-  uint32 timestamp_ms = 1;
-  oneof payload {
-    BikeTelemetry bike = 2;
-    ImuData imu = 3;
-    HostInfo host = 4;
-  }
+    uint32 timestamp_ms = 1;
+    oneof payload {
+        BikeTelemetry bike = 2;
+        ImuData imu = 3;
+        HostInfo host = 4;
+    }
 }

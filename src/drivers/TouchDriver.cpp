@@ -19,6 +19,18 @@ TouchGesture decodeRawGesture(uint8_t raw_gesture)
     }
 }
 
+TouchGesture rotateGesture180(TouchGesture gesture)
+{
+    switch (gesture)
+    {
+        case TouchGesture::SWIPE_UP:    return TouchGesture::SWIPE_DOWN;
+        case TouchGesture::SWIPE_DOWN:  return TouchGesture::SWIPE_UP;
+        case TouchGesture::SWIPE_LEFT:  return TouchGesture::SWIPE_RIGHT;
+        case TouchGesture::SWIPE_RIGHT: return TouchGesture::SWIPE_LEFT;
+        default:                        return gesture;
+    }
+}
+
 } // namespace
 
 
@@ -38,12 +50,13 @@ void IRAM_ATTR TouchDriver::onInterrupt(void* arg)
 }
 
 
-bool TouchDriver::begin(int sda, int scl, int rst, int irq)
+bool TouchDriver::begin(int sda, int scl, int rst, int irq, bool rotate180_input)
 {
     pin_sda = sda;
     pin_scl = scl;
     pin_rst = rst;
     pin_irq = irq;
+    rotate180 = rotate180_input;
 
     // Hardware reset sequence for CST816D
     if (pin_rst >= 0)
@@ -137,6 +150,11 @@ bool TouchDriver::update()
         // User is actively touching the glass
         touch_x = ((x_high & 0x0F) << 8) | x_low;
         touch_y = ((y_high & 0x0F) << 8) | y_low;
+        if (rotate180)
+        {
+            touch_x = 239 - touch_x;
+            touch_y = 239 - touch_y;
+        }
         last_touch_seen_ms = now;
 
         if (!is_touching)
@@ -153,6 +171,10 @@ bool TouchDriver::update()
         if (pending_gesture == TouchGesture::NONE && raw_gesture != 0)
         {
             pending_gesture = decodeRawGesture(raw_gesture);
+            if (rotate180)
+            {
+                pending_gesture = rotateGesture180(pending_gesture);
+            }
         }
 
         // Never emit an event while the finger is actively in contact
@@ -170,10 +192,19 @@ bool TouchDriver::update()
             {
                 touch_x = ((x_high & 0x0F) << 8) | x_low;
                 touch_y = ((y_high & 0x0F) << 8) | y_low;
+                if (rotate180)
+                {
+                    touch_x = 239 - touch_x;
+                    touch_y = 239 - touch_y;
+                }
             }
             if (pending_gesture == TouchGesture::NONE && raw_gesture != 0)
             {
                 pending_gesture = decodeRawGesture(raw_gesture);
+                if (rotate180)
+                {
+                    pending_gesture = rotateGesture180(pending_gesture);
+                }
             }
         }
 
