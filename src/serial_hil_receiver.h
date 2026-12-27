@@ -24,8 +24,6 @@ struct LegacyImuState
     float gx = 0.0f;
     float gy = 0.0f;
     float gz = 0.0f;
-    float slope_deg = 0.0f;
-    float roll_deg = 0.0f;
     uint32_t last_update_ms = 0;
 };
 

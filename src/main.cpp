@@ -26,6 +26,8 @@
 #if HALO_PAGE_UAV_HUD
 #include "ui/UavHudScreen.h"
 #endif
+
+#include <math.h>
 #include "serial_hil_receiver.h"
 #include <lvgl.h>
 
@@ -205,8 +207,31 @@ void loop()
 	LegacyImuState hil_imu;
 	if (serial_hil_receiver.getLatestImu(hil_imu))
 	{
-		ride_metrics.grade_percent = hil_imu.slope_deg;
-		ride_metrics.pitch_deg = hil_imu.roll_deg;
+		(void)hil_imu;
+	}
+	const TelemetryState &telemetry = serial_hil_receiver.getTelemetryState();
+	if (telemetry.attitude.seq > 0)
+	{
+		const float qw = telemetry.attitude.qw;
+		const float qx = telemetry.attitude.qx;
+		const float qy = telemetry.attitude.qy;
+		const float qz = telemetry.attitude.qz;
+		ride_metrics.roll_deg = atan2f(2.0f * (qw * qx + qy * qz),
+									   1.0f - 2.0f * (qx * qx + qy * qy)) * 180.0f / PI;
+		float pitch_sin = 2.0f * (qw * qy - qz * qx);
+		pitch_sin = fmaxf(-1.0f, fminf(1.0f, pitch_sin));
+		ride_metrics.pitch_deg = asinf(pitch_sin) * 180.0f / PI;
+		ride_metrics.heading_deg = atan2f(2.0f * (qw * qz + qx * qy),
+										  1.0f - 2.0f * (qy * qy + qz * qz)) * 180.0f / PI;
+		if (ride_metrics.heading_deg < 0.0f)
+		{
+			ride_metrics.heading_deg += 360.0f;
+		}
+	}
+	if (telemetry.motion.seq > 0)
+	{
+		ride_metrics.speed_mps = telemetry.motion.speed_mps;
+		ride_metrics.altitude_m = telemetry.motion.alt_rel_m;
 	}
 
 	// 1. Poll Touch & Gestures

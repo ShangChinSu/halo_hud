@@ -159,7 +159,7 @@ class ESP32SerialClient:
         bike.bike.ble_connected = bool(ble_connected)
         self._send_envelope(bike)
 
-    def send_imu(self, ax: float, ay: float, az: float, gx: float, gy: float, gz: float, slope_deg: float, roll_deg: float,) -> None:
+    def send_imu(self, ax: float, ay: float, az: float, gx: float, gy: float, gz: float,) -> None:
         envelope = telemetry_pb2.TelemetryEnvelope()
         imu = envelope.imu
         imu.ax_mps2 = self._finite("ax", ax)
@@ -168,6 +168,25 @@ class ESP32SerialClient:
         imu.gx_rps = self._finite("gx", gx)
         imu.gy_rps = self._finite("gy", gy)
         imu.gz_rps = self._finite("gz", gz)
+        self._send_envelope(envelope)
+
+    def send_attitude(self, roll_deg: float, pitch_deg: float, yaw_deg: float,) -> None:
+        roll = math.radians(roll_deg)
+        pitch = math.radians(pitch_deg)
+        yaw = math.radians(yaw_deg)
+        cr = math.cos(roll * 0.5)
+        sr = math.sin(roll * 0.5)
+        cp = math.cos(pitch * 0.5)
+        sp = math.sin(pitch * 0.5)
+        cy = math.cos(yaw * 0.5)
+        sy = math.sin(yaw * 0.5)
+
+        envelope = telemetry_pb2.TelemetryEnvelope()
+        attitude = envelope.attitude
+        attitude.qw = cr * cp * cy + sr * sp * sy
+        attitude.qx = sr * cp * cy - cr * sp * sy
+        attitude.qy = cr * sp * cy + sr * cp * sy
+        attitude.qz = cr * cp * sy - sr * sp * cy
         self._send_envelope(envelope)
 
 
@@ -199,10 +218,14 @@ def main() -> None:
                 elapsed = now - start
                 phase = elapsed * 0.35
                 speed = 22.5 + 22.5 * math.sin(phase)
-                slope = 8.0 * math.sin(phase * 0.5)
                 distance += max(speed, 0.0) / 3600.0 * 0.1
                 client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True)
-                client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03, slope, 1.5 * math.sin(phase * 0.25))
+                client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03)
+                client.send_attitude(
+                    18.0 * math.sin(phase),
+                    8.0 * math.sin(phase * 0.5),
+                    elapsed * 12.0,
+                )
                 next_tick += 0.1
     except (serial.SerialException, ValueError) as exc:
         print(f"Serial bridge error: {exc}")

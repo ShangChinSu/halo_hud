@@ -15,6 +15,10 @@ struct RideMetrics
     uint8_t heart_rate_bpm = 0;
     float grade_percent = 0.0f;
     float pitch_deg = 0.0f;
+    float roll_deg = 0.0f;
+    float heading_deg = 0.0f;
+    float altitude_m = 0.0f;
+    float speed_mps = 0.0f;
 
     // Trip aggregated statistics
     float trip_distance_km = 0.0f;
