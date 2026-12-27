@@ -144,31 +144,30 @@ class ESP32SerialClient:
         self.send_frame(envelope.SerializeToString())
 
     def send_bike_telemetry(self, speed_kmh: float, avg_speed_kmh: float, distance_km: float, ride_time_sec: int, cadence_rpm: float = 0.0, ble_connected: bool = False,) -> None:
-        envelope = telemetry_pb2.TelemetryEnvelope()
-        bike = envelope.bike
-        bike.speed_kmh = self._finite("speed_kmh", speed_kmh)
-        bike.avg_speed_kmh = self._finite("avg_speed_kmh", avg_speed_kmh)
-        bike.distance_km = self._finite("distance_km", distance_km)
-        bike.ride_time_sec = int(ride_time_sec)
-        bike.cadence_rpm = self._finite("cadence_rpm", cadence_rpm)
-        bike.ble_connected = bool(ble_connected)
-        self._send_envelope(envelope)
+        motion = telemetry_pb2.TelemetryEnvelope()
+        motion.motion.speed_mps = self._finite("speed_kmh", speed_kmh) / 3.6
+        self._send_envelope(motion)
+
+        trip = telemetry_pb2.TelemetryEnvelope()
+        trip.trip.avg_speed_mps = self._finite("avg_speed_kmh", avg_speed_kmh) / 3.6
+        trip.trip.distance_m = self._finite("distance_km", distance_km) * 1000.0
+        trip.trip.elapsed_sec = int(ride_time_sec)
+        self._send_envelope(trip)
+
+        bike = telemetry_pb2.TelemetryEnvelope()
+        bike.bike.cadence_rpm = self._finite("cadence_rpm", cadence_rpm)
+        bike.bike.ble_connected = bool(ble_connected)
+        self._send_envelope(bike)
 
     def send_imu(self, ax: float, ay: float, az: float, gx: float, gy: float, gz: float, slope_deg: float, roll_deg: float,) -> None:
         envelope = telemetry_pb2.TelemetryEnvelope()
         imu = envelope.imu
-        for name, value in (
-            ("ax", ax), ("ay", ay), ("az", az), ("gx", gx),
-            ("gy", gy), ("gz", gz), ("slope_deg", slope_deg), ("roll_deg", roll_deg),
-        ):
-            setattr(imu, name, self._finite(name, value))
-        self._send_envelope(envelope)
-
-    def send_host_info(self, title: str, body: str, battery_pct: int) -> None:
-        envelope = telemetry_pb2.TelemetryEnvelope()
-        envelope.host.title = title
-        envelope.host.body = body
-        envelope.host.battery_pct = int(battery_pct)
+        imu.ax_mps2 = self._finite("ax", ax)
+        imu.ay_mps2 = self._finite("ay", ay)
+        imu.az_mps2 = self._finite("az", az)
+        imu.gx_rps = self._finite("gx", gx)
+        imu.gy_rps = self._finite("gy", gy)
+        imu.gz_rps = self._finite("gz", gz)
         self._send_envelope(envelope)
 
 

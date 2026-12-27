@@ -5,14 +5,32 @@
 #if PB_PROTO_HEADER_VERSION != 40
 #error Regenerate this file with the current version of nanopb generator.
 #endif
-
-PB_BIND(bike_hud_BikeTelemetry, bike_hud_BikeTelemetry, AUTO)
-
-
-PB_BIND(bike_hud_ImuData, bike_hud_ImuData, AUTO)
-
-
-PB_BIND(bike_hud_HostInfo, bike_hud_HostInfo, AUTO)
-
-
 PB_BIND(bike_hud_TelemetryEnvelope, bike_hud_TelemetryEnvelope, AUTO)
+
+
+PB_BIND(bike_hud_Kinematics, bike_hud_Kinematics, AUTO)
+
+
+PB_BIND(bike_hud_Attitude, bike_hud_Attitude, AUTO)
+
+
+PB_BIND(bike_hud_GnssFix, bike_hud_GnssFix, AUTO)
+
+
+PB_BIND(bike_hud_ImuSample, bike_hud_ImuSample, AUTO)
+
+
+PB_BIND(bike_hud_TripStats, bike_hud_TripStats, AUTO)
+
+
+PB_BIND(bike_hud_BikeSensors, bike_hud_BikeSensors, AUTO)
+
+
+
+#ifndef PB_CONVERT_DOUBLE_FLOAT
+/* On some platforms (such as AVR), double is really float.
+ * To be able to encode/decode double on these platforms, you need.
+ * to define PB_CONVERT_DOUBLE_FLOAT in pb.h or compiler command line.
+ */
+PB_STATIC_ASSERT(sizeof(double) == 8, DOUBLE_MUST_BE_8_BYTES)
+#endif

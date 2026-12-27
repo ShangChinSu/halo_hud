@@ -10,40 +10,61 @@
 #endif
 
 /* Struct definitions */
-typedef struct _bike_hud_BikeTelemetry {
-    float speed_kmh;
-    float avg_speed_kmh;
-    float distance_km;
-    uint32_t ride_time_sec;
-    float cadence_rpm;
-    bool ble_connected;
-} bike_hud_BikeTelemetry;
+typedef struct _bike_hud_Kinematics {
+    float speed_mps; /* 地速/行進速度 (m/s) */
+    float climb_rate_mps; /* 垂直升降率 (m/s) */
+    float alt_rel_m; /* 相對起點高度 (m) */
+} bike_hud_Kinematics;
 
-typedef struct _bike_hud_ImuData {
-    float ax;
-    float ay;
-    float az;
-    float gx;
-    float gy;
-    float gz;
-    float slope_deg;
-    float roll_deg;
-} bike_hud_ImuData;
+typedef struct _bike_hud_Attitude {
+    /* ENU, q_wb (body to world), normalized, Hamilton (w, x, y, z) */
+    float qw;
+    float qx;
+    float qy;
+    float qz;
+} bike_hud_Attitude;
 
-typedef struct _bike_hud_HostInfo {
-    char title[32];
-    char body[64];
-    uint32_t battery_pct;
-} bike_hud_HostInfo;
+typedef struct _bike_hud_GnssFix {
+    double lat_deg;
+    double lon_deg;
+    float alt_msl_m;
+    uint32_t sat_count;
+    uint32_t fix_type;
+} bike_hud_GnssFix;
+
+typedef struct _bike_hud_ImuSample {
+    float ax_mps2;
+    float ay_mps2;
+    float az_mps2;
+    float gx_rps;
+    float gy_rps;
+    float gz_rps;
+    float temp_c;
+    float dt_sec;
+} bike_hud_ImuSample;
+
+typedef struct _bike_hud_TripStats {
+    float avg_speed_mps; /* 平均速度 (m/s) */
+    float distance_m; /* 累積移動距離 (m) */
+    uint32_t elapsed_sec; /* 經過時間 (s) */
+} bike_hud_TripStats;
+
+typedef struct _bike_hud_BikeSensors {
+    float cadence_rpm; /* 踏頻 */
+    bool ble_connected; /* 感測器連線狀態 */
+} bike_hud_BikeSensors;
 
 typedef struct _bike_hud_TelemetryEnvelope {
-    uint32_t timestamp_ms;
     pb_size_t which_payload;
     union {
-        bike_hud_BikeTelemetry bike;
-        bike_hud_ImuData imu;
-        bike_hud_HostInfo host;
+        bike_hud_Kinematics motion; /* 通用瞬間運動狀態 */
+        bike_hud_Attitude attitude; /* 通用姿態 (四元數) */
+        bike_hud_GnssFix gnss; /* 通用定位 */
+        bike_hud_ImuSample imu; /* 原始慣性量測 */
+        bike_hud_TripStats trip; /* 通用行程統計 */
+        bike_hud_BikeSensors bike; /* 單車專屬感測器 */
     } payload;
+    uint32_t timestamp_ms;
 } bike_hud_TelemetryEnvelope;
 
 
@@ -52,96 +73,148 @@ extern "C" {
 #endif
 
 /* Initializer values for message structs */
-#define bike_hud_BikeTelemetry_init_default      {0, 0, 0, 0, 0, 0}
-#define bike_hud_ImuData_init_default            {0, 0, 0, 0, 0, 0, 0, 0}
-#define bike_hud_HostInfo_init_default           {"", "", 0}
-#define bike_hud_TelemetryEnvelope_init_default  {0, 0, {bike_hud_BikeTelemetry_init_default}}
-#define bike_hud_BikeTelemetry_init_zero         {0, 0, 0, 0, 0, 0}
-#define bike_hud_ImuData_init_zero               {0, 0, 0, 0, 0, 0, 0, 0}
-#define bike_hud_HostInfo_init_zero              {"", "", 0}
-#define bike_hud_TelemetryEnvelope_init_zero     {0, 0, {bike_hud_BikeTelemetry_init_zero}}
+#define bike_hud_TelemetryEnvelope_init_default  {0, {bike_hud_Kinematics_init_default}, 0}
+#define bike_hud_Kinematics_init_default         {0, 0, 0}
+#define bike_hud_Attitude_init_default           {0, 0, 0, 0}
+#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0}
+#define bike_hud_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0, 0}
+#define bike_hud_TripStats_init_default          {0, 0, 0}
+#define bike_hud_BikeSensors_init_default        {0, 0}
+#define bike_hud_TelemetryEnvelope_init_zero     {0, {bike_hud_Kinematics_init_zero}, 0}
+#define bike_hud_Kinematics_init_zero            {0, 0, 0}
+#define bike_hud_Attitude_init_zero              {0, 0, 0, 0}
+#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0}
+#define bike_hud_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0, 0}
+#define bike_hud_TripStats_init_zero             {0, 0, 0}
+#define bike_hud_BikeSensors_init_zero           {0, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
-#define bike_hud_BikeTelemetry_speed_kmh_tag     1
-#define bike_hud_BikeTelemetry_avg_speed_kmh_tag 2
-#define bike_hud_BikeTelemetry_distance_km_tag   3
-#define bike_hud_BikeTelemetry_ride_time_sec_tag 4
-#define bike_hud_BikeTelemetry_cadence_rpm_tag   5
-#define bike_hud_BikeTelemetry_ble_connected_tag 6
-#define bike_hud_ImuData_ax_tag                  1
-#define bike_hud_ImuData_ay_tag                  2
-#define bike_hud_ImuData_az_tag                  3
-#define bike_hud_ImuData_gx_tag                  4
-#define bike_hud_ImuData_gy_tag                  5
-#define bike_hud_ImuData_gz_tag                  6
-#define bike_hud_ImuData_slope_deg_tag           7
-#define bike_hud_ImuData_roll_deg_tag            8
-#define bike_hud_HostInfo_title_tag              1
-#define bike_hud_HostInfo_body_tag               2
-#define bike_hud_HostInfo_battery_pct_tag        3
-#define bike_hud_TelemetryEnvelope_timestamp_ms_tag 1
-#define bike_hud_TelemetryEnvelope_bike_tag      2
-#define bike_hud_TelemetryEnvelope_imu_tag       3
-#define bike_hud_TelemetryEnvelope_host_tag      4
+#define bike_hud_Kinematics_speed_mps_tag        1
+#define bike_hud_Kinematics_climb_rate_mps_tag   2
+#define bike_hud_Kinematics_alt_rel_m_tag        3
+#define bike_hud_Attitude_qw_tag                 1
+#define bike_hud_Attitude_qx_tag                 2
+#define bike_hud_Attitude_qy_tag                 3
+#define bike_hud_Attitude_qz_tag                 4
+#define bike_hud_GnssFix_lat_deg_tag             1
+#define bike_hud_GnssFix_lon_deg_tag             2
+#define bike_hud_GnssFix_alt_msl_m_tag           3
+#define bike_hud_GnssFix_sat_count_tag           4
+#define bike_hud_GnssFix_fix_type_tag            5
+#define bike_hud_ImuSample_ax_mps2_tag           1
+#define bike_hud_ImuSample_ay_mps2_tag           2
+#define bike_hud_ImuSample_az_mps2_tag           3
+#define bike_hud_ImuSample_gx_rps_tag            4
+#define bike_hud_ImuSample_gy_rps_tag            5
+#define bike_hud_ImuSample_gz_rps_tag            6
+#define bike_hud_ImuSample_temp_c_tag            7
+#define bike_hud_ImuSample_dt_sec_tag            8
+#define bike_hud_TripStats_avg_speed_mps_tag     1
+#define bike_hud_TripStats_distance_m_tag        2
+#define bike_hud_TripStats_elapsed_sec_tag       3
+#define bike_hud_BikeSensors_cadence_rpm_tag     1
+#define bike_hud_BikeSensors_ble_connected_tag   2
+#define bike_hud_TelemetryEnvelope_motion_tag    1
+#define bike_hud_TelemetryEnvelope_attitude_tag  2
+#define bike_hud_TelemetryEnvelope_gnss_tag      3
+#define bike_hud_TelemetryEnvelope_imu_tag       4
+#define bike_hud_TelemetryEnvelope_trip_tag      5
+#define bike_hud_TelemetryEnvelope_bike_tag      6
+#define bike_hud_TelemetryEnvelope_timestamp_ms_tag 10
 
 /* Struct field encoding specification for nanopb */
-#define bike_hud_BikeTelemetry_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, FLOAT,    speed_kmh,         1) \
-X(a, STATIC,   SINGULAR, FLOAT,    avg_speed_kmh,     2) \
-X(a, STATIC,   SINGULAR, FLOAT,    distance_km,       3) \
-X(a, STATIC,   SINGULAR, UINT32,   ride_time_sec,     4) \
-X(a, STATIC,   SINGULAR, FLOAT,    cadence_rpm,       5) \
-X(a, STATIC,   SINGULAR, BOOL,     ble_connected,     6)
-#define bike_hud_BikeTelemetry_CALLBACK NULL
-#define bike_hud_BikeTelemetry_DEFAULT NULL
-
-#define bike_hud_ImuData_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, FLOAT,    ax,                1) \
-X(a, STATIC,   SINGULAR, FLOAT,    ay,                2) \
-X(a, STATIC,   SINGULAR, FLOAT,    az,                3) \
-X(a, STATIC,   SINGULAR, FLOAT,    gx,                4) \
-X(a, STATIC,   SINGULAR, FLOAT,    gy,                5) \
-X(a, STATIC,   SINGULAR, FLOAT,    gz,                6) \
-X(a, STATIC,   SINGULAR, FLOAT,    slope_deg,         7) \
-X(a, STATIC,   SINGULAR, FLOAT,    roll_deg,          8)
-#define bike_hud_ImuData_CALLBACK NULL
-#define bike_hud_ImuData_DEFAULT NULL
-
-#define bike_hud_HostInfo_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, STRING,   title,             1) \
-X(a, STATIC,   SINGULAR, STRING,   body,              2) \
-X(a, STATIC,   SINGULAR, UINT32,   battery_pct,       3)
-#define bike_hud_HostInfo_CALLBACK NULL
-#define bike_hud_HostInfo_DEFAULT NULL
-
 #define bike_hud_TelemetryEnvelope_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT32,   timestamp_ms,      1) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (payload,bike,payload.bike),   2) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (payload,imu,payload.imu),   3) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (payload,host,payload.host),   4)
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,motion,payload.motion),   1) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,attitude,payload.attitude),   2) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,gnss,payload.gnss),   3) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,imu,payload.imu),   4) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,trip,payload.trip),   5) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (payload,bike,payload.bike),   6) \
+X(a, STATIC,   SINGULAR, UINT32,   timestamp_ms,     10)
 #define bike_hud_TelemetryEnvelope_CALLBACK NULL
 #define bike_hud_TelemetryEnvelope_DEFAULT NULL
-#define bike_hud_TelemetryEnvelope_payload_bike_MSGTYPE bike_hud_BikeTelemetry
-#define bike_hud_TelemetryEnvelope_payload_imu_MSGTYPE bike_hud_ImuData
-#define bike_hud_TelemetryEnvelope_payload_host_MSGTYPE bike_hud_HostInfo
+#define bike_hud_TelemetryEnvelope_payload_motion_MSGTYPE bike_hud_Kinematics
+#define bike_hud_TelemetryEnvelope_payload_attitude_MSGTYPE bike_hud_Attitude
+#define bike_hud_TelemetryEnvelope_payload_gnss_MSGTYPE bike_hud_GnssFix
+#define bike_hud_TelemetryEnvelope_payload_imu_MSGTYPE bike_hud_ImuSample
+#define bike_hud_TelemetryEnvelope_payload_trip_MSGTYPE bike_hud_TripStats
+#define bike_hud_TelemetryEnvelope_payload_bike_MSGTYPE bike_hud_BikeSensors
 
-extern const pb_msgdesc_t bike_hud_BikeTelemetry_msg;
-extern const pb_msgdesc_t bike_hud_ImuData_msg;
-extern const pb_msgdesc_t bike_hud_HostInfo_msg;
+#define bike_hud_Kinematics_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, FLOAT,    speed_mps,         1) \
+X(a, STATIC,   SINGULAR, FLOAT,    climb_rate_mps,    2) \
+X(a, STATIC,   SINGULAR, FLOAT,    alt_rel_m,         3)
+#define bike_hud_Kinematics_CALLBACK NULL
+#define bike_hud_Kinematics_DEFAULT NULL
+
+#define bike_hud_Attitude_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, FLOAT,    qw,                1) \
+X(a, STATIC,   SINGULAR, FLOAT,    qx,                2) \
+X(a, STATIC,   SINGULAR, FLOAT,    qy,                3) \
+X(a, STATIC,   SINGULAR, FLOAT,    qz,                4)
+#define bike_hud_Attitude_CALLBACK NULL
+#define bike_hud_Attitude_DEFAULT NULL
+
+#define bike_hud_GnssFix_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, DOUBLE,   lat_deg,           1) \
+X(a, STATIC,   SINGULAR, DOUBLE,   lon_deg,           2) \
+X(a, STATIC,   SINGULAR, FLOAT,    alt_msl_m,         3) \
+X(a, STATIC,   SINGULAR, UINT32,   sat_count,         4) \
+X(a, STATIC,   SINGULAR, UINT32,   fix_type,          5)
+#define bike_hud_GnssFix_CALLBACK NULL
+#define bike_hud_GnssFix_DEFAULT NULL
+
+#define bike_hud_ImuSample_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, FLOAT,    ax_mps2,           1) \
+X(a, STATIC,   SINGULAR, FLOAT,    ay_mps2,           2) \
+X(a, STATIC,   SINGULAR, FLOAT,    az_mps2,           3) \
+X(a, STATIC,   SINGULAR, FLOAT,    gx_rps,            4) \
+X(a, STATIC,   SINGULAR, FLOAT,    gy_rps,            5) \
+X(a, STATIC,   SINGULAR, FLOAT,    gz_rps,            6) \
+X(a, STATIC,   SINGULAR, FLOAT,    temp_c,            7) \
+X(a, STATIC,   SINGULAR, FLOAT,    dt_sec,            8)
+#define bike_hud_ImuSample_CALLBACK NULL
+#define bike_hud_ImuSample_DEFAULT NULL
+
+#define bike_hud_TripStats_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, FLOAT,    avg_speed_mps,     1) \
+X(a, STATIC,   SINGULAR, FLOAT,    distance_m,        2) \
+X(a, STATIC,   SINGULAR, UINT32,   elapsed_sec,       3)
+#define bike_hud_TripStats_CALLBACK NULL
+#define bike_hud_TripStats_DEFAULT NULL
+
+#define bike_hud_BikeSensors_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, FLOAT,    cadence_rpm,       1) \
+X(a, STATIC,   SINGULAR, BOOL,     ble_connected,     2)
+#define bike_hud_BikeSensors_CALLBACK NULL
+#define bike_hud_BikeSensors_DEFAULT NULL
+
 extern const pb_msgdesc_t bike_hud_TelemetryEnvelope_msg;
+extern const pb_msgdesc_t bike_hud_Kinematics_msg;
+extern const pb_msgdesc_t bike_hud_Attitude_msg;
+extern const pb_msgdesc_t bike_hud_GnssFix_msg;
+extern const pb_msgdesc_t bike_hud_ImuSample_msg;
+extern const pb_msgdesc_t bike_hud_TripStats_msg;
+extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
-#define bike_hud_BikeTelemetry_fields &bike_hud_BikeTelemetry_msg
-#define bike_hud_ImuData_fields &bike_hud_ImuData_msg
-#define bike_hud_HostInfo_fields &bike_hud_HostInfo_msg
 #define bike_hud_TelemetryEnvelope_fields &bike_hud_TelemetryEnvelope_msg
+#define bike_hud_Kinematics_fields &bike_hud_Kinematics_msg
+#define bike_hud_Attitude_fields &bike_hud_Attitude_msg
+#define bike_hud_GnssFix_fields &bike_hud_GnssFix_msg
+#define bike_hud_ImuSample_fields &bike_hud_ImuSample_msg
+#define bike_hud_TripStats_fields &bike_hud_TripStats_msg
+#define bike_hud_BikeSensors_fields &bike_hud_BikeSensors_msg
 
 /* Maximum encoded size of messages (where known) */
 #define BIKE_HUD_TELEMETRY_PB_H_MAX_SIZE         bike_hud_TelemetryEnvelope_size
-#define bike_hud_BikeTelemetry_size              28
-#define bike_hud_HostInfo_size                   104
-#define bike_hud_ImuData_size                    40
-#define bike_hud_TelemetryEnvelope_size          112
+#define bike_hud_Attitude_size                   20
+#define bike_hud_BikeSensors_size                7
+#define bike_hud_GnssFix_size                    35
+#define bike_hud_ImuSample_size                  40
+#define bike_hud_Kinematics_size                 15
+#define bike_hud_TelemetryEnvelope_size          48
+#define bike_hud_TripStats_size                  16
 
 #ifdef __cplusplus
 } /* extern "C" */

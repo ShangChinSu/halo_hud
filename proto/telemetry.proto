@@ -1,37 +1,60 @@
 syntax = "proto3";
+
 package bike_hud;
 
-message BikeTelemetry {
-    float speed_kmh = 1;
-    float avg_speed_kmh = 2;
-    float distance_km = 3;
-    uint32 ride_time_sec = 4;
-    float cadence_rpm = 5;
-    bool ble_connected = 6;
-}
-
-message ImuData {
-    float ax = 1;
-    float ay = 2;
-    float az = 3;
-    float gx = 4;
-    float gy = 5;
-    float gz = 6;
-    float slope_deg = 7;
-    float roll_deg = 8;
-}
-
-message HostInfo {
-    string title = 1;
-    string body = 2;
-    uint32 battery_pct = 3;
-}
-
 message TelemetryEnvelope {
-    uint32 timestamp_ms = 1;
+    uint32 timestamp_ms = 10;
+
     oneof payload {
-        BikeTelemetry bike = 2;
-        ImuData imu = 3;
-        HostInfo host = 4;
+        Kinematics motion = 1; // 通用瞬間運動狀態
+        Attitude attitude = 2; // 通用姿態 (四元數)
+        GnssFix gnss = 3; // 通用定位
+        ImuSample imu = 4; // 原始慣性量測
+        TripStats trip = 5; // 通用行程統計
+        BikeSensors bike = 6; // 單車專屬感測器
     }
+}
+
+message Kinematics {
+    float speed_mps = 1; // 地速/行進速度 (m/s)
+    float climb_rate_mps = 2; // 垂直升降率 (m/s)
+    float alt_rel_m = 3; // 相對起點高度 (m)
+}
+
+message Attitude {
+    // ENU, q_wb (body to world), normalized, Hamilton (w, x, y, z)
+    float qw = 1;
+    float qx = 2;
+    float qy = 3;
+    float qz = 4;
+}
+
+message GnssFix {
+    double lat_deg = 1;
+    double lon_deg = 2;
+    float alt_msl_m = 3;
+    uint32 sat_count = 4;
+    uint32 fix_type = 5;
+}
+
+message ImuSample {
+    float ax_mps2 = 1;
+    float ay_mps2 = 2;
+    float az_mps2 = 3;
+    float gx_rps = 4;
+    float gy_rps = 5;
+    float gz_rps = 6;
+    float temp_c = 7;
+    float dt_sec = 8;
+}
+
+message TripStats {
+    float avg_speed_mps = 1; // 平均速度 (m/s)
+    float distance_m = 2; // 累積移動距離 (m)
+    uint32 elapsed_sec = 3; // 經過時間 (s)
+}
+
+message BikeSensors {
+    float cadence_rpm = 1; // 踏頻
+    bool ble_connected = 2; // 感測器連線狀態
 }

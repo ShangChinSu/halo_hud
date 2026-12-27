@@ -5,7 +5,6 @@
 #include "telemetry_codec.h"
 
 #include <Arduino.h>
-#include <string.h>
 
 namespace
 {
@@ -37,35 +36,68 @@ void SerialHilReceiver::processDelimitedFrame()
     uint32_t now = millis();
     switch (message.which_payload)
     {
-    case bike_hud_TelemetryEnvelope_bike_tag:
-        bike_state_.speed_kmh = message.payload.bike.speed_kmh;
-        bike_state_.avg_speed_kmh = message.payload.bike.avg_speed_kmh;
-        bike_state_.distance_km = message.payload.bike.distance_km;
-        bike_state_.ride_time_sec = message.payload.bike.ride_time_sec;
-        bike_state_.cadence_rpm = message.payload.bike.cadence_rpm;
-        bike_state_.ble_connected = message.payload.bike.ble_connected;
+    case bike_hud_TelemetryEnvelope_motion_tag:
+        telemetry_state_.motion.speed_mps = message.payload.motion.speed_mps;
+        telemetry_state_.motion.climb_rate_mps = message.payload.motion.climb_rate_mps;
+        telemetry_state_.motion.alt_rel_m = message.payload.motion.alt_rel_m;
+        telemetry_state_.motion.seq++;
+        bike_state_.speed_kmh = telemetry_state_.motion.speed_mps * 3.6f;
         bike_state_.last_update_ms = now;
+        bike_last_update_ms_ = now;
+        break;
+    case bike_hud_TelemetryEnvelope_attitude_tag:
+        telemetry_state_.attitude.qw = message.payload.attitude.qw;
+        telemetry_state_.attitude.qx = message.payload.attitude.qx;
+        telemetry_state_.attitude.qy = message.payload.attitude.qy;
+        telemetry_state_.attitude.qz = message.payload.attitude.qz;
+        telemetry_state_.attitude.seq++;
+        break;
+    case bike_hud_TelemetryEnvelope_gnss_tag:
+        telemetry_state_.gnss.lat_deg = message.payload.gnss.lat_deg;
+        telemetry_state_.gnss.lon_deg = message.payload.gnss.lon_deg;
+        telemetry_state_.gnss.alt_msl_m = message.payload.gnss.alt_msl_m;
+        telemetry_state_.gnss.sat_count = message.payload.gnss.sat_count;
+        telemetry_state_.gnss.fix_type = message.payload.gnss.fix_type;
+        telemetry_state_.gnss.seq++;
         break;
     case bike_hud_TelemetryEnvelope_imu_tag:
-        imu_state_.ax = message.payload.imu.ax;
-        imu_state_.ay = message.payload.imu.ay;
-        imu_state_.az = message.payload.imu.az;
-        imu_state_.gx = message.payload.imu.gx;
-        imu_state_.gy = message.payload.imu.gy;
-        imu_state_.gz = message.payload.imu.gz;
-        imu_state_.slope_deg = message.payload.imu.slope_deg;
-        imu_state_.roll_deg = message.payload.imu.roll_deg;
+        telemetry_state_.imu.ax_mps2 = message.payload.imu.ax_mps2;
+        telemetry_state_.imu.ay_mps2 = message.payload.imu.ay_mps2;
+        telemetry_state_.imu.az_mps2 = message.payload.imu.az_mps2;
+        telemetry_state_.imu.gx_rps = message.payload.imu.gx_rps;
+        telemetry_state_.imu.gy_rps = message.payload.imu.gy_rps;
+        telemetry_state_.imu.gz_rps = message.payload.imu.gz_rps;
+        telemetry_state_.imu.temp_c = message.payload.imu.temp_c;
+        telemetry_state_.imu.dt_sec = message.payload.imu.dt_sec;
+        telemetry_state_.imu.seq++;
+        imu_state_.ax = telemetry_state_.imu.ax_mps2;
+        imu_state_.ay = telemetry_state_.imu.ay_mps2;
+        imu_state_.az = telemetry_state_.imu.az_mps2;
+        imu_state_.gx = telemetry_state_.imu.gx_rps;
+        imu_state_.gy = telemetry_state_.imu.gy_rps;
+        imu_state_.gz = telemetry_state_.imu.gz_rps;
         imu_state_.last_update_ms = now;
+        imu_last_update_ms_ = now;
         break;
-    case bike_hud_TelemetryEnvelope_host_tag:
-        strncpy(host_info_state_.title, message.payload.host.title,
-                sizeof(host_info_state_.title) - 1);
-        host_info_state_.title[sizeof(host_info_state_.title) - 1] = '\0';
-        strncpy(host_info_state_.body, message.payload.host.body,
-                sizeof(host_info_state_.body) - 1);
-        host_info_state_.body[sizeof(host_info_state_.body) - 1] = '\0';
-        host_info_state_.battery_pct = message.payload.host.battery_pct;
-        host_info_state_.last_update_ms = now;
+    case bike_hud_TelemetryEnvelope_trip_tag:
+        telemetry_state_.trip.avg_speed_mps = message.payload.trip.avg_speed_mps;
+        telemetry_state_.trip.distance_m = message.payload.trip.distance_m;
+        telemetry_state_.trip.elapsed_sec = message.payload.trip.elapsed_sec;
+        telemetry_state_.trip.seq++;
+        bike_state_.avg_speed_kmh = telemetry_state_.trip.avg_speed_mps * 3.6f;
+        bike_state_.distance_km = telemetry_state_.trip.distance_m / 1000.0f;
+        bike_state_.ride_time_sec = telemetry_state_.trip.elapsed_sec;
+        bike_state_.last_update_ms = now;
+        bike_last_update_ms_ = now;
+        break;
+    case bike_hud_TelemetryEnvelope_bike_tag:
+        telemetry_state_.bike.cadence_rpm = message.payload.bike.cadence_rpm;
+        telemetry_state_.bike.ble_connected = message.payload.bike.ble_connected;
+        telemetry_state_.bike.seq++;
+        bike_state_.cadence_rpm = telemetry_state_.bike.cadence_rpm;
+        bike_state_.ble_connected = telemetry_state_.bike.ble_connected;
+        bike_state_.last_update_ms = now;
+        bike_last_update_ms_ = now;
         break;
     default:
         rx_length_ = 0;
@@ -107,16 +139,16 @@ void SerialHilReceiver::update()
 
 bool SerialHilReceiver::isTimedOut() const
 {
-    if (!received_packet_ || bike_state_.last_update_ms == 0)
+    if (!received_packet_ || bike_last_update_ms_ == 0)
     {
         return false;
     }
-    return (millis() - bike_state_.last_update_ms) >= timeout_ms_;
+    return (millis() - bike_last_update_ms_) >= timeout_ms_;
 }
 
-bool SerialHilReceiver::getLatestState(BikeState &out_state)
+bool SerialHilReceiver::getLatestState(LegacyBikeState &out_state)
 {
-    if (bike_state_.last_update_ms == 0)
+    if (bike_last_update_ms_ == 0)
     {
         return false;
     }
@@ -128,22 +160,12 @@ bool SerialHilReceiver::getLatestState(BikeState &out_state)
     return true;
 }
 
-bool SerialHilReceiver::getLatestImu(ImuState &out_state)
+bool SerialHilReceiver::getLatestImu(LegacyImuState &out_state)
 {
-    if (imu_state_.last_update_ms == 0)
+    if (imu_last_update_ms_ == 0)
     {
         return false;
     }
     out_state = imu_state_;
-    return true;
-}
-
-bool SerialHilReceiver::getLatestHostInfo(HostInfoState &out_state)
-{
-    if (host_info_state_.last_update_ms == 0)
-    {
-        return false;
-    }
-    out_state = host_info_state_;
     return true;
 }

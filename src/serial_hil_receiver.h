@@ -1,9 +1,11 @@
 #pragma once
 
+#include "telemetry_state.h"
+
 #include <stdint.h>
 #include <stddef.h>
 
-struct BikeState
+struct LegacyBikeState
 {
     float speed_kmh = 0.0f;
     float avg_speed_kmh = 0.0f;
@@ -14,7 +16,7 @@ struct BikeState
     uint32_t last_update_ms = 0;
 };
 
-struct ImuState
+struct LegacyImuState
 {
     float ax = 0.0f;
     float ay = 0.0f;
@@ -27,23 +29,15 @@ struct ImuState
     uint32_t last_update_ms = 0;
 };
 
-struct HostInfoState
-{
-    char title[32] = {};
-    char body[64] = {};
-    uint32_t battery_pct = 0;
-    uint32_t last_update_ms = 0;
-};
-
 class SerialHilReceiver
 {
 public:
     explicit SerialHilReceiver(uint32_t timeout_ms = 3000);
 
     void update();
-    bool getLatestState(BikeState &out_state);
-    bool getLatestImu(ImuState &out_state);
-    bool getLatestHostInfo(HostInfoState &out_state);
+    bool getLatestState(LegacyBikeState &out_state);
+    bool getLatestImu(LegacyImuState &out_state);
+    const TelemetryState &getTelemetryState() const { return telemetry_state_; }
     bool hasReceivedPacket() const { return received_packet_; }
     bool isTimedOut() const;
     uint32_t timeoutMs() const { return timeout_ms_; }
@@ -57,8 +51,10 @@ private:
     uint32_t timeout_ms_;
     uint8_t rx_buffer_[RX_BUFFER_SIZE];
     size_t rx_length_;
-    BikeState bike_state_;
-    ImuState imu_state_;
-    HostInfoState host_info_state_;
+    TelemetryState telemetry_state_;
+    LegacyBikeState bike_state_;
+    LegacyImuState imu_state_;
+    uint32_t bike_last_update_ms_ = 0;
+    uint32_t imu_last_update_ms_ = 0;
     bool received_packet_;
 };

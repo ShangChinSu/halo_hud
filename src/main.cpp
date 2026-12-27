@@ -193,7 +193,7 @@ void loop()
 	}
 	serial_hil_receiver.update();
 	bool hil_active = serial_hil_receiver.hasReceivedPacket();
-	BikeState hil_state;
+	LegacyBikeState hil_state;
 	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
 	{
 		ride_metrics.speed_kph = hil_state.speed_kmh;
@@ -202,7 +202,7 @@ void loop()
 		ride_metrics.moving_time_sec = hil_state.ride_time_sec;
 		ride_metrics.cadence_rpm = static_cast<uint16_t>(hil_state.cadence_rpm);
 	}
-	ImuState hil_imu;
+	LegacyImuState hil_imu;
 	if (serial_hil_receiver.getLatestImu(hil_imu))
 	{
 		ride_metrics.grade_percent = hil_imu.slope_deg;
