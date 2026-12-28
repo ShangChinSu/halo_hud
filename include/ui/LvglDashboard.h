@@ -1,13 +1,14 @@
 #pragma once
 
 #include <Arduino_GFX_Library.h>
+#include "hud_config.h"
 #include "metrics.h"
 
 struct SpeedUiConfig
 {
-    float speed_mid = 10.0f;
-    float speed_high = 25.0f;
-    float arc_max_speed = 35.0f;
+    float speed_mid = HALO_SPEED_MID_KPH;
+    float speed_high = HALO_SPEED_HIGH_KPH;
+    float arc_max_speed = HALO_SPEED_ARC_MAX_KPH;
 };
 
 namespace lvgl_dashboard
