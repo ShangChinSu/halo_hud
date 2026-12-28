@@ -6,19 +6,19 @@ message TelemetryEnvelope {
     uint32 timestamp_ms = 10;
 
     oneof payload {
-        Kinematics motion = 1; // 通用瞬間運動狀態
-        Attitude attitude = 2; // 通用姿態 (四元數)
-        GnssFix gnss = 3; // 通用定位
-        ImuSample imu = 4; // 原始慣性量測
-        TripStats trip = 5; // 通用行程統計
-        BikeSensors bike = 6; // 單車專屬感測器
+        Kinematics motion = 1;
+        Attitude attitude = 2;
+        GnssFix gnss = 3;
+        ImuSample imu = 4;
+        TripStats trip = 5;
+        BikeSensors bike = 6;
     }
 }
 
 message Kinematics {
-    float speed_mps = 1; // 地速/行進速度 (m/s)
-    float climb_rate_mps = 2; // 垂直升降率 (m/s)
-    float alt_rel_m = 3; // 相對起點高度 (m)
+    float speed_mps = 1;
+    float climb_rate_mps = 2;
+    float alt_rel_m = 3;
 }
 
 message Attitude {
@@ -35,6 +35,9 @@ message GnssFix {
     float alt_msl_m = 3;
     uint32 sat_count = 4;
     uint32 fix_type = 5;
+    float hdop = 6;
+    float heading_deg = 7;
+    float speed_mps = 8;
 }
 
 message ImuSample {
@@ -49,9 +52,9 @@ message ImuSample {
 }
 
 message TripStats {
-    float avg_speed_mps = 1; // 平均速度 (m/s)
-    float distance_m = 2; // 累積移動距離 (m)
-    uint32 elapsed_sec = 3; // 經過時間 (s)
+    float avg_speed_mps = 1;
+    float distance_m = 2;
+    uint32 elapsed_sec = 3;
 }
 
 message BikeSensors {

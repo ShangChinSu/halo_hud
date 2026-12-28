@@ -26,6 +26,9 @@
 #if HALO_PAGE_UAV_HUD
 #include "ui/UavHudScreen.h"
 #endif
+#if HALO_PAGE_GNSS
+#include "ui/GnssStatus.h"
+#endif
 
 #include <math.h>
 #include "serial_hil_receiver.h"
@@ -34,8 +37,7 @@
 
 // * Hardware Display Setup
 Arduino_DataBus *bus = new Arduino_ESP32SPI(TFT_DC, TFT_CS, TFT_SCK, TFT_MOSI, TFT_MISO);
-Arduino_GFX *gfx = new Arduino_GC9A01(bus, TFT_RST,
-                                      system_config::displayUpsideDown ? 2 : 0, true);
+Arduino_GFX *gfx = new Arduino_GC9A01(bus, TFT_RST, system_config::displayUpsideDown ? 2 : 0, true);
 
 // * Touch & Sensor Subsystem
 TouchDriver touch;
@@ -57,6 +59,9 @@ TimerScreen timer_screen;
 #endif
 #if HALO_PAGE_UAV_HUD
 UavHudScreen uav_hud_screen;
+#endif
+#if HALO_PAGE_GNSS
+GnssStatusScreen gnss_status_screen;
 #endif
 
 // * Telemetry State
@@ -165,6 +170,9 @@ void setup()
 #if HALO_PAGE_UAV_HUD
 	screen_manager.addScreen(&uav_hud_screen);
 #endif
+#if HALO_PAGE_GNSS
+	screen_manager.addScreen(&gnss_status_screen);
+#endif
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
 	// 4. Initial Sample Telemetry
@@ -232,6 +240,17 @@ void loop()
 	{
 		ride_metrics.speed_mps = telemetry.motion.speed_mps;
 		ride_metrics.altitude_m = telemetry.motion.alt_rel_m;
+	}
+	if (telemetry.gnss.seq > 0)
+	{
+		ride_metrics.gnss_lat_deg = telemetry.gnss.lat_deg;
+		ride_metrics.gnss_lon_deg = telemetry.gnss.lon_deg;
+		ride_metrics.gnss_alt_m = telemetry.gnss.alt_msl_m;
+		ride_metrics.gnss_satellites = telemetry.gnss.sat_count;
+		ride_metrics.gnss_fix_type = telemetry.gnss.fix_type;
+		ride_metrics.gnss_hdop = telemetry.gnss.hdop;
+		ride_metrics.heading_deg = telemetry.gnss.heading_deg;
+		ride_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
 	}
 
 	// 1. Poll Touch & Gestures

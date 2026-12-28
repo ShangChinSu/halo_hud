@@ -1,0 +1,41 @@
+#pragma once
+
+#include "ui/IScreen.h"
+
+struct GnssStatusData
+{
+    double lat_deg = 35.718600;
+    double lon_deg = 139.754000;
+    float alt_m = 24.5f;
+    float hdop = 0.85f;
+    float speed_kph = 0.0f;
+    float heading_deg = 0.0f;
+    uint32_t satellites = 14;
+    uint32_t fix_type = 3;
+};
+
+struct GnssStatusUiConfig
+{
+    uint32_t no_fix_color = 0xFF5555;
+    uint32_t fix_color = 0xFFB020;
+    uint32_t fix_2d_color = 0x55AAFF;
+    uint32_t fix_3d_color = 0x20FF7A;
+};
+
+class GnssStatusScreen : public IScreen
+{
+public:
+    const char* getName() const override { return "GNSS Status"; }
+    void onEnter(Arduino_GFX* gfx) override;
+    void render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw) override;
+    void onExit(Arduino_GFX* gfx) override;
+};
+
+namespace lvgl_gnss_status
+{
+void init();
+void show();
+void hide();
+void update(const GnssStatusData& data);
+GnssStatusUiConfig& config();
+}

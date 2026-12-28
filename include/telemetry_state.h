@@ -23,6 +23,9 @@ struct GnssState {
     float alt_msl_m = 0.0f;
     uint32_t sat_count = 0;
     uint32_t fix_type = 0;
+    float hdop = 0.0f;
+    float heading_deg = 0.0f;
+    float speed_mps = 0.0f;
     uint32_t seq = 0;
 };
 

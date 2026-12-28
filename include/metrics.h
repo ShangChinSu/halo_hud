@@ -19,6 +19,12 @@ struct RideMetrics
     float heading_deg = 0.0f;
     float altitude_m = 0.0f;
     float speed_mps = 0.0f;
+    double gnss_lat_deg = 35.718600;
+    double gnss_lon_deg = 139.754000;
+    float gnss_alt_m = 24.5f;
+    float gnss_hdop = 0.85f;
+    uint32_t gnss_satellites = 14;
+    uint32_t gnss_fix_type = 3;
 
     // Trip aggregated statistics
     float trip_distance_km = 0.0f;

@@ -11,9 +11,9 @@
 
 /* Struct definitions */
 typedef struct _bike_hud_Kinematics {
-    float speed_mps; /* 地速/行進速度 (m/s) */
-    float climb_rate_mps; /* 垂直升降率 (m/s) */
-    float alt_rel_m; /* 相對起點高度 (m) */
+    float speed_mps;
+    float climb_rate_mps;
+    float alt_rel_m;
 } bike_hud_Kinematics;
 
 typedef struct _bike_hud_Attitude {
@@ -30,6 +30,9 @@ typedef struct _bike_hud_GnssFix {
     float alt_msl_m;
     uint32_t sat_count;
     uint32_t fix_type;
+    float hdop;
+    float heading_deg;
+    float speed_mps;
 } bike_hud_GnssFix;
 
 typedef struct _bike_hud_ImuSample {
@@ -44,9 +47,9 @@ typedef struct _bike_hud_ImuSample {
 } bike_hud_ImuSample;
 
 typedef struct _bike_hud_TripStats {
-    float avg_speed_mps; /* 平均速度 (m/s) */
-    float distance_m; /* 累積移動距離 (m) */
-    uint32_t elapsed_sec; /* 經過時間 (s) */
+    float avg_speed_mps;
+    float distance_m;
+    uint32_t elapsed_sec;
 } bike_hud_TripStats;
 
 typedef struct _bike_hud_BikeSensors {
@@ -57,12 +60,12 @@ typedef struct _bike_hud_BikeSensors {
 typedef struct _bike_hud_TelemetryEnvelope {
     pb_size_t which_payload;
     union {
-        bike_hud_Kinematics motion; /* 通用瞬間運動狀態 */
-        bike_hud_Attitude attitude; /* 通用姿態 (四元數) */
-        bike_hud_GnssFix gnss; /* 通用定位 */
-        bike_hud_ImuSample imu; /* 原始慣性量測 */
-        bike_hud_TripStats trip; /* 通用行程統計 */
-        bike_hud_BikeSensors bike; /* 單車專屬感測器 */
+        bike_hud_Kinematics motion;
+        bike_hud_Attitude attitude;
+        bike_hud_GnssFix gnss;
+        bike_hud_ImuSample imu;
+        bike_hud_TripStats trip;
+        bike_hud_BikeSensors bike;
     } payload;
     uint32_t timestamp_ms;
 } bike_hud_TelemetryEnvelope;
@@ -76,14 +79,14 @@ extern "C" {
 #define bike_hud_TelemetryEnvelope_init_default  {0, {bike_hud_Kinematics_init_default}, 0}
 #define bike_hud_Kinematics_init_default         {0, 0, 0}
 #define bike_hud_Attitude_init_default           {0, 0, 0, 0}
-#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0}
+#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_default          {0, 0, 0}
 #define bike_hud_BikeSensors_init_default        {0, 0}
 #define bike_hud_TelemetryEnvelope_init_zero     {0, {bike_hud_Kinematics_init_zero}, 0}
 #define bike_hud_Kinematics_init_zero            {0, 0, 0}
 #define bike_hud_Attitude_init_zero              {0, 0, 0, 0}
-#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0}
+#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_zero             {0, 0, 0}
 #define bike_hud_BikeSensors_init_zero           {0, 0}
@@ -101,6 +104,9 @@ extern "C" {
 #define bike_hud_GnssFix_alt_msl_m_tag           3
 #define bike_hud_GnssFix_sat_count_tag           4
 #define bike_hud_GnssFix_fix_type_tag            5
+#define bike_hud_GnssFix_hdop_tag                6
+#define bike_hud_GnssFix_heading_deg_tag         7
+#define bike_hud_GnssFix_speed_mps_tag           8
 #define bike_hud_ImuSample_ax_mps2_tag           1
 #define bike_hud_ImuSample_ay_mps2_tag           2
 #define bike_hud_ImuSample_az_mps2_tag           3
@@ -160,7 +166,10 @@ X(a, STATIC,   SINGULAR, DOUBLE,   lat_deg,           1) \
 X(a, STATIC,   SINGULAR, DOUBLE,   lon_deg,           2) \
 X(a, STATIC,   SINGULAR, FLOAT,    alt_msl_m,         3) \
 X(a, STATIC,   SINGULAR, UINT32,   sat_count,         4) \
-X(a, STATIC,   SINGULAR, UINT32,   fix_type,          5)
+X(a, STATIC,   SINGULAR, UINT32,   fix_type,          5) \
+X(a, STATIC,   SINGULAR, FLOAT,    hdop,              6) \
+X(a, STATIC,   SINGULAR, FLOAT,    heading_deg,       7) \
+X(a, STATIC,   SINGULAR, FLOAT,    speed_mps,         8)
 #define bike_hud_GnssFix_CALLBACK NULL
 #define bike_hud_GnssFix_DEFAULT NULL
 
@@ -210,10 +219,10 @@ extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
 #define BIKE_HUD_TELEMETRY_PB_H_MAX_SIZE         bike_hud_TelemetryEnvelope_size
 #define bike_hud_Attitude_size                   20
 #define bike_hud_BikeSensors_size                7
-#define bike_hud_GnssFix_size                    35
+#define bike_hud_GnssFix_size                    50
 #define bike_hud_ImuSample_size                  40
 #define bike_hud_Kinematics_size                 15
-#define bike_hud_TelemetryEnvelope_size          48
+#define bike_hud_TelemetryEnvelope_size          58
 #define bike_hud_TripStats_size                  16
 
 #ifdef __cplusplus

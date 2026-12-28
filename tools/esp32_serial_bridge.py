@@ -189,6 +189,19 @@ class ESP32SerialClient:
         attitude.qz = cr * cp * sy - sr * sp * cy
         self._send_envelope(envelope)
 
+    def send_gnss(self, lat_deg: float, lon_deg: float, alt_msl_m: float, sat_count: int, fix_type: int, hdop: float, heading_deg: float, speed_mps: float,) -> None:
+        envelope = telemetry_pb2.TelemetryEnvelope()
+        gnss = envelope.gnss
+        gnss.lat_deg = self._finite("lat_deg", lat_deg)
+        gnss.lon_deg = self._finite("lon_deg", lon_deg)
+        gnss.alt_msl_m = self._finite("alt_msl_m", alt_msl_m)
+        gnss.sat_count = int(sat_count)
+        gnss.fix_type = int(fix_type)
+        gnss.hdop = self._finite("hdop", hdop)
+        gnss.heading_deg = self._finite("heading_deg", heading_deg)
+        gnss.speed_mps = self._finite("speed_mps", speed_mps)
+        self._send_envelope(envelope)
+
 
 class MockRider(ESP32SerialClient):
     pass
@@ -221,11 +234,15 @@ def main() -> None:
                 distance += max(speed, 0.0) / 3600.0 * 0.1
                 client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True)
                 client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03)
-                client.send_attitude(
-                    18.0 * math.sin(phase),
-                    8.0 * math.sin(phase * 0.5),
-                    elapsed * 12.0,
+                client.send_attitude(18.0 * math.sin(phase), 8.0 * math.sin(phase * 0.5), elapsed * 12.0,)
+                fix_states = (
+                    (0, 0, 99.99),
+                    (1, 4, 5.00),
+                    (2, 8, 2.00),
+                    (3, 14, 0.85),
                 )
+                fix_type, sat_count, hdop = fix_states[int(elapsed / 4.0) % 4]
+                client.send_gnss(35.718600 + 0.000020 * math.sin(phase * 0.3), 139.754000 + 0.000020 * math.cos(phase * 0.3), 24.5 + 2.0 * math.sin(phase * 0.2), sat_count, fix_type, hdop, (elapsed * 12.0) % 360.0, max(0.0, speed) / 3.6,)
                 next_tick += 0.1
     except (serial.SerialException, ValueError) as exc:
         print(f"Serial bridge error: {exc}")

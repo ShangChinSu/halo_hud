@@ -58,6 +58,9 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.gnss.alt_msl_m = message.payload.gnss.alt_msl_m;
         telemetry_state_.gnss.sat_count = message.payload.gnss.sat_count;
         telemetry_state_.gnss.fix_type = message.payload.gnss.fix_type;
+        telemetry_state_.gnss.hdop = message.payload.gnss.hdop;
+        telemetry_state_.gnss.heading_deg = message.payload.gnss.heading_deg;
+        telemetry_state_.gnss.speed_mps = message.payload.gnss.speed_mps;
         telemetry_state_.gnss.seq++;
         break;
     case bike_hud_TelemetryEnvelope_imu_tag:
