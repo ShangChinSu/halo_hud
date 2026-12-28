@@ -30,8 +30,11 @@ typedef struct _bike_hud_GnssFix {
     float alt_msl_m;
     uint32_t sat_count;
     uint32_t fix_type;
+    bool has_hdop;
     float hdop;
+    bool has_heading_deg;
     float heading_deg;
+    bool has_speed_mps;
     float speed_mps;
 } bike_hud_GnssFix;
 
@@ -79,14 +82,14 @@ extern "C" {
 #define bike_hud_TelemetryEnvelope_init_default  {0, {bike_hud_Kinematics_init_default}, 0}
 #define bike_hud_Kinematics_init_default         {0, 0, 0}
 #define bike_hud_Attitude_init_default           {0, 0, 0, 0}
-#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0, 0, 0, 0}
+#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_default          {0, 0, 0}
 #define bike_hud_BikeSensors_init_default        {0, 0}
 #define bike_hud_TelemetryEnvelope_init_zero     {0, {bike_hud_Kinematics_init_zero}, 0}
 #define bike_hud_Kinematics_init_zero            {0, 0, 0}
 #define bike_hud_Attitude_init_zero              {0, 0, 0, 0}
-#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0, 0, 0, 0}
+#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_zero             {0, 0, 0}
 #define bike_hud_BikeSensors_init_zero           {0, 0}
@@ -167,9 +170,9 @@ X(a, STATIC,   SINGULAR, DOUBLE,   lon_deg,           2) \
 X(a, STATIC,   SINGULAR, FLOAT,    alt_msl_m,         3) \
 X(a, STATIC,   SINGULAR, UINT32,   sat_count,         4) \
 X(a, STATIC,   SINGULAR, UINT32,   fix_type,          5) \
-X(a, STATIC,   SINGULAR, FLOAT,    hdop,              6) \
-X(a, STATIC,   SINGULAR, FLOAT,    heading_deg,       7) \
-X(a, STATIC,   SINGULAR, FLOAT,    speed_mps,         8)
+X(a, STATIC,   OPTIONAL, FLOAT,    hdop,              6) \
+X(a, STATIC,   OPTIONAL, FLOAT,    heading_deg,       7) \
+X(a, STATIC,   OPTIONAL, FLOAT,    speed_mps,         8)
 #define bike_hud_GnssFix_CALLBACK NULL
 #define bike_hud_GnssFix_DEFAULT NULL
 

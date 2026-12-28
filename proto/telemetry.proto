@@ -35,9 +35,9 @@ message GnssFix {
     float alt_msl_m = 3;
     uint32 sat_count = 4;
     uint32 fix_type = 5;
-    float hdop = 6;
-    float heading_deg = 7;
-    float speed_mps = 8;
+    optional float hdop = 6;
+    optional float heading_deg = 7;
+    optional float speed_mps = 8;
 }
 
 message ImuSample {
