@@ -239,6 +239,7 @@ void loop()
 	if (telemetry.motion.seq > 0)
 	{
 		ride_metrics.speed_mps = telemetry.motion.speed_mps;
+		ride_metrics.speed_kph = telemetry.motion.speed_mps * 3.6f;
 		ride_metrics.altitude_m = telemetry.motion.alt_rel_m;
 	}
 	if (telemetry.gnss.seq > 0)
@@ -248,9 +249,18 @@ void loop()
 		ride_metrics.gnss_alt_m = telemetry.gnss.alt_msl_m;
 		ride_metrics.gnss_satellites = telemetry.gnss.sat_count;
 		ride_metrics.gnss_fix_type = telemetry.gnss.fix_type;
-		ride_metrics.gnss_hdop = telemetry.gnss.hdop;
-		ride_metrics.heading_deg = telemetry.gnss.heading_deg;
-		ride_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
+		if (telemetry.gnss.has_hdop)
+		{
+			ride_metrics.gnss_hdop = telemetry.gnss.hdop;
+		}
+		if (telemetry.gnss.has_heading_deg)
+		{
+			ride_metrics.heading_deg = telemetry.gnss.heading_deg;
+		}
+		if (telemetry.motion.seq == 0 && telemetry.gnss.has_speed_mps)
+		{
+			ride_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
+		}
 	}
 
 	// 1. Poll Touch & Gestures
