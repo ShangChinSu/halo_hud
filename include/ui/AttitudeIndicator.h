@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 
-struct UavHudData
+struct AttitudeIndicatorData
 {
     float roll_deg = 0.0f;
     float pitch_deg = 0.0f;
@@ -11,14 +11,14 @@ struct UavHudData
     float spd_mps = 0.0f;
 };
 
-void update_uav_hud(const UavHudData& data);
+void update_attitude_indicator(const AttitudeIndicatorData& data);
 
-namespace lvgl_uav_hud
+namespace lvgl_attitude_indicator
 {
 void init();
 void show();
 void hide();
-void update(const UavHudData& data);
+void update(const AttitudeIndicatorData& data);
 void set_mock_enabled(bool enabled);
 void update_mock();
 }

@@ -56,17 +56,17 @@
 <polygon fill="#2563eb" stroke="#2563eb" points="435.52,-158.31 445.67,-155.29 435.85,-151.32 435.52,-158.31"/>
 <text xml:space="preserve" text-anchor="middle" x="297.88" y="-184.52" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#2563eb">max_speed_kph</text>
 </g>
-<!-- uav_hud -->
+<!-- attitude_indicator -->
 <g id="node11" class="node">
-<title>uav_hud</title>
+<title>attitude_indicator</title>
 <polygon fill="white" stroke="#9a7b45" points="557.62,-517.07 450.12,-517.07 450.12,-513.07 446.12,-513.07 446.12,-509.07 450.12,-509.07 450.12,-489.07 446.12,-489.07 446.12,-485.07 450.12,-485.07 450.12,-481.07 557.62,-481.07 557.62,-517.07"/>
 <polyline fill="none" stroke="#9a7b45" points="450.12,-513.07 454.12,-513.07 454.12,-509.07 450.12,-509.07"/>
 <polyline fill="none" stroke="#9a7b45" points="450.12,-489.07 454.12,-489.07 454.12,-485.07 450.12,-485.07"/>
-<text xml:space="preserve" text-anchor="middle" x="503.88" y="-493.27" font-family="Helvetica,sans-Serif" font-size="14.00">UavHudScreen</text>
+<text xml:space="preserve" text-anchor="middle" x="503.88" y="-493.27" font-family="Helvetica,sans-Serif" font-size="14.00">AttitudeIndicatorScreen</text>
 </g>
-<!-- motion&#45;&gt;uav_hud -->
+<!-- motion&#45;&gt;attitude_indicator -->
 <g id="edge3" class="edge">
-<title>motion&#45;&gt;uav_hud</title>
+<title>motion&#45;&gt;attitude_indicator</title>
 <path fill="none" stroke="#2563eb" d="M123.38,-414.04C137.98,-419.37 153.53,-427.35 164.5,-439.07 187.36,-463.49 162.2,-490.74 189.5,-510.07 263.89,-562.74 375.02,-541.81 443.01,-521.02"/>
 <polygon fill="#2563eb" stroke="#2563eb" points="444.03,-524.37 452.51,-518.02 441.92,-517.7 444.03,-524.37"/>
 <text xml:space="preserve" text-anchor="middle" x="297.88" y="-544.41" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#2563eb">speed_mps, altitude_m</text>
@@ -93,9 +93,9 @@
 <text xml:space="preserve" text-anchor="middle" x="81.75" y="-475.77" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#7c3aed">attitude</text>
 <text xml:space="preserve" text-anchor="middle" x="81.75" y="-460.77" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#7c3aed">Attitude</text>
 </g>
-<!-- attitude&#45;&gt;uav_hud -->
+<!-- attitude&#45;&gt;attitude_indicator -->
 <g id="edge5" class="edge">
-<title>attitude&#45;&gt;uav_hud</title>
+<title>attitude&#45;&gt;attitude_indicator</title>
 <path fill="none" stroke="#7c3aed" d="M99.74,-493.31C119.11,-513.65 152.86,-544.5 189.5,-557.07 280.62,-588.32 313.41,-582.79 406.25,-557.07 429.85,-550.53 453.48,-536.52 471.46,-523.9"/>
 <polygon fill="#7c3aed" stroke="#7c3aed" points="473.05,-527.07 479.09,-518.37 468.94,-521.41 473.05,-527.07"/>
 <text xml:space="preserve" text-anchor="middle" x="297.88" y="-579.68" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#7c3aed">roll_deg, pitch_deg, heading_deg</text>
@@ -128,9 +128,9 @@
 <polygon fill="#059669" stroke="#059669" points="456.49,-139 467.02,-140.12 459.49,-132.68 456.49,-139"/>
 <text xml:space="preserve" text-anchor="middle" x="297.88" y="-124.52" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#059669">max_speed_kph (speed fallback)</text>
 </g>
-<!-- gnss&#45;&gt;uav_hud -->
+<!-- gnss&#45;&gt;attitude_indicator -->
 <g id="edge9" class="edge">
-<title>gnss&#45;&gt;uav_hud</title>
+<title>gnss&#45;&gt;attitude_indicator</title>
 <path fill="none" stroke="#059669" d="M115.37,-270.08C132.6,-274.97 152.59,-283.69 164.5,-299.07 209.63,-357.37 136.41,-411.9 189.5,-463.07 207.07,-480 352.1,-490.81 438.57,-495.81"/>
 <polygon fill="#059669" stroke="#059669" points="438.16,-499.29 448.34,-496.36 438.55,-492.3 438.16,-499.29"/>
 <text xml:space="preserve" text-anchor="middle" x="297.88" y="-494.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#059669">heading_deg (optional override)</text>

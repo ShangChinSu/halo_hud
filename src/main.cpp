@@ -23,8 +23,8 @@
 #include "ui/TimerScreen.h"
 #endif
 #include "ui/LvglDashboard.h"
-#if HALO_PAGE_UAV_HUD
-#include "ui/UavHudScreen.h"
+#if HALO_PAGE_ATTITUDE_INDICATOR
+#include "ui/AttitudeIndicatorScreen.h"
 #endif
 #if HALO_PAGE_GNSS
 #include "ui/GnssStatus.h"
@@ -57,8 +57,8 @@ ClockScreen clock_screen;
 #if HALO_PAGE_TIMER
 TimerScreen timer_screen;
 #endif
-#if HALO_PAGE_UAV_HUD
-UavHudScreen uav_hud_screen;
+#if HALO_PAGE_ATTITUDE_INDICATOR
+AttitudeIndicatorScreen attitude_indicator_screen;
 #endif
 #if HALO_PAGE_GNSS
 GnssStatusScreen gnss_status_screen;
@@ -167,8 +167,8 @@ void setup()
 #if HALO_PAGE_TIMER
 	screen_manager.addScreen(&timer_screen);
 #endif
-#if HALO_PAGE_UAV_HUD
-	screen_manager.addScreen(&uav_hud_screen);
+#if HALO_PAGE_ATTITUDE_INDICATOR
+	screen_manager.addScreen(&attitude_indicator_screen);
 #endif
 #if HALO_PAGE_GNSS
 	screen_manager.addScreen(&gnss_status_screen);

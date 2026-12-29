@@ -1,6 +1,6 @@
 #include "ui/LvglDashboard.h"
 #include "ui/speed_base_image.h"
-#include "ui/UavHud.h"
+#include "ui/AttitudeIndicator.h"
 
 #include <lvgl.h>
 #include <stdio.h>
@@ -148,7 +148,7 @@ void init(Arduino_GFX* gfx)
     lv_obj_set_style_text_color(time_label, lv_color_white(), 0);
     lv_obj_align(time_label, LV_ALIGN_BOTTOM_MID, 0, -14);
 
-    lvgl_uav_hud::init();
+    lvgl_attitude_indicator::init();
     lv_scr_load(dashboard_screen);
     initialized = true;
 }

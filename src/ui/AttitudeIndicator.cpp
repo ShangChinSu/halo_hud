@@ -1,4 +1,4 @@
-#include "ui/UavHud.h"
+#include "ui/AttitudeIndicator.h"
 #include "ui/LvglDashboard.h"
 
 #include <lvgl.h>
@@ -8,7 +8,7 @@
 
 namespace
 {
-lv_obj_t* hud_screen = nullptr;
+lv_obj_t* attitude_indicator_screen = nullptr;
 lv_obj_t* sky = nullptr;
 lv_obj_t* ground = nullptr;
 lv_obj_t* horizon = nullptr;
@@ -25,8 +25,8 @@ lv_obj_t* spd_value = nullptr;
 bool initialized = false;
 bool mock_enabled = false;
 uint32_t last_update_ms = 0;
-UavHudData last_data;
-UavHudData mock_data;
+AttitudeIndicatorData last_data;
+AttitudeIndicatorData mock_data;
 bool have_last_data = false;
 char last_alt_text[16] = {};
 char last_spd_text[16] = {};
@@ -68,7 +68,7 @@ float wrap_heading(float heading)
     return heading;
 }
 
-lv_color_t hud_color(uint32_t rgb)
+lv_color_t attitude_indicator_color(uint32_t rgb)
 {
     return lv_color_hex(rgb);
 }
@@ -100,13 +100,13 @@ lv_obj_t* make_line(lv_obj_t* parent, lv_coord_t width, uint32_t color)
     lv_obj_set_style_outline_width(line, 0, 0);
     lv_obj_set_style_pad_all(line, 0, 0);
     lv_obj_set_style_line_width(line, width, 0);
-    lv_obj_set_style_line_color(line, hud_color(color), 0);
+    lv_obj_set_style_line_color(line, attitude_indicator_color(color), 0);
     lv_obj_set_style_line_opa(line, LV_OPA_COVER, 0);
     lv_obj_set_style_shadow_width(line, 0, 0);
     return line;
 }
 
-void update_attitude(const UavHudData& data)
+void update_attitude(const AttitudeIndicatorData& data)
 {
     float pitch = fmaxf(-30.0f, fminf(30.0f, data.pitch_deg));
     float horizon_y = 120.0f - pitch * 2.0f;
@@ -140,7 +140,7 @@ void update_attitude(const UavHudData& data)
     }
 }
 
-void update_compass(const UavHudData& data)
+void update_compass(const AttitudeIndicatorData& data)
 {
     float heading = wrap_heading(data.heading_deg);
     float heading_rad = heading * (float)M_PI / 180.0f;
@@ -176,7 +176,7 @@ void update_compass(const UavHudData& data)
     lv_label_set_text(heading_label, text);
 }
 
-void update_telemetry(const UavHudData& data)
+void update_telemetry(const AttitudeIndicatorData& data)
 {
     char text[16];
     snprintf(text, sizeof(text), "%dm", (int)lroundf(data.alt_m));
@@ -195,39 +195,39 @@ void update_telemetry(const UavHudData& data)
 
 void create_screen()
 {
-    hud_screen = lv_obj_create(NULL);
-    lv_obj_remove_style_all(hud_screen);
-    lv_obj_set_size(hud_screen, 240, 240);
-    lv_obj_set_pos(hud_screen, 0, 0);
-    lv_obj_set_style_border_width(hud_screen, 0, 0);
-    lv_obj_set_style_outline_width(hud_screen, 0, 0);
-    lv_obj_set_style_pad_all(hud_screen, 0, 0);
+    attitude_indicator_screen = lv_obj_create(NULL);
+    lv_obj_remove_style_all(attitude_indicator_screen);
+    lv_obj_set_size(attitude_indicator_screen, 240, 240);
+    lv_obj_set_pos(attitude_indicator_screen, 0, 0);
+    lv_obj_set_style_border_width(attitude_indicator_screen, 0, 0);
+    lv_obj_set_style_outline_width(attitude_indicator_screen, 0, 0);
+    lv_obj_set_style_pad_all(attitude_indicator_screen, 0, 0);
 
-    sky = lv_obj_create(hud_screen);
+    sky = lv_obj_create(attitude_indicator_screen);
     lv_obj_remove_style_all(sky);
     lv_obj_set_pos(sky, 0, 0);
     lv_obj_set_size(sky, 240, 240);
     lv_obj_set_style_border_width(sky, 0, 0);
     lv_obj_set_style_outline_width(sky, 0, 0);
     lv_obj_set_style_pad_all(sky, 0, 0);
-    lv_obj_set_style_bg_color(sky, hud_color(0x1A5699), 0);
+    lv_obj_set_style_bg_color(sky, attitude_indicator_color(0x1A5699), 0);
     set_shadow_free(sky);
 
-    ground = lv_obj_create(hud_screen);
+    ground = lv_obj_create(attitude_indicator_screen);
     lv_obj_remove_style_all(ground);
     lv_obj_set_pos(ground, -120, 120);
     lv_obj_set_size(ground, 480, 240);
     lv_obj_set_style_border_width(ground, 0, 0);
     lv_obj_set_style_outline_width(ground, 0, 0);
     lv_obj_set_style_pad_all(ground, 0, 0);
-    lv_obj_set_style_bg_color(ground, hud_color(0x6B3A18), 0);
+    lv_obj_set_style_bg_color(ground, attitude_indicator_color(0x6B3A18), 0);
     lv_obj_set_style_transform_pivot_x(ground, 240, 0);
     lv_obj_set_style_transform_pivot_y(ground, 0, 0);
     set_shadow_free(ground);
 
-    horizon = make_line(hud_screen, 2, 0xFFFFFF);
+    horizon = make_line(attitude_indicator_screen, 2, 0xFFFFFF);
 
-    for (int i = 0; i < 5; i++) ladder[i] = make_line(hud_screen, 2, 0xFFFFFF);
+    for (int i = 0; i < 5; i++) ladder[i] = make_line(attitude_indicator_screen, 2, 0xFFFFFF);
 
     reticle_points[0][0] = {85, 120}; reticle_points[0][1] = {105, 120};
     reticle_points[1][0] = {105, 120}; reticle_points[1][1] = {120, 132};
@@ -236,44 +236,44 @@ void create_screen()
     reticle_points[4][0] = {120, 132}; reticle_points[4][1] = {120, 140};
     for (int i = 0; i < 5; i++)
     {
-        reticle[i] = make_line(hud_screen, 3, 0x00FF55);
+        reticle[i] = make_line(attitude_indicator_screen, 3, 0x00FF55);
         lv_line_set_points(reticle[i], reticle_points[i], 2);
     }
 
     for (int i = 0; i < 24; i++)
     {
-        ticks[i] = make_line(hud_screen, i % 3 == 0 ? 2 : 1, 0xFFFFFF);
+        ticks[i] = make_line(attitude_indicator_screen, i % 3 == 0 ? 2 : 1, 0xFFFFFF);
     }
 
     const char* names[4] = {"N", "E", "S", "W"};
     for (int i = 0; i < 4; i++)
     {
-        cardinals[i] = lv_label_create(hud_screen);
+        cardinals[i] = lv_label_create(attitude_indicator_screen);
         lv_obj_set_style_text_font(cardinals[i], &lv_font_montserrat_16, 0);
-        lv_obj_set_style_text_color(cardinals[i], i == 0 ? hud_color(0xFF2222) : lv_color_white(), 0);
+        lv_obj_set_style_text_color(cardinals[i], i == 0 ? attitude_indicator_color(0xFF2222) : lv_color_white(), 0);
         lv_obj_set_style_shadow_width(cardinals[i], 0, 0);
         lv_label_set_text(cardinals[i], names[i]);
     }
 
-    heading_label = lv_label_create(hud_screen);
+    heading_label = lv_label_create(attitude_indicator_screen);
     style_text_pill(heading_label, &lv_font_montserrat_20);
     lv_obj_set_pos(heading_label, 88, 8);
     lv_label_set_text(heading_label, "000°");
 
-    alt_label = lv_label_create(hud_screen);
+    alt_label = lv_label_create(attitude_indicator_screen);
     style_text_pill(alt_label, &lv_font_montserrat_16);
     lv_label_set_text(alt_label, "ALT");
     lv_obj_set_pos(alt_label, 12, 16);
-    alt_value = lv_label_create(hud_screen);
+    alt_value = lv_label_create(attitude_indicator_screen);
     style_text_pill(alt_value, &lv_font_montserrat_16);
     lv_obj_set_pos(alt_value, 12, 42);
     lv_label_set_text(alt_value, "0m");
 
-    spd_label = lv_label_create(hud_screen);
+    spd_label = lv_label_create(attitude_indicator_screen);
     style_text_pill(spd_label, &lv_font_montserrat_16);
     lv_label_set_text(spd_label, "SPD");
     lv_obj_set_pos(spd_label, 172, 16);
-    spd_value = lv_label_create(hud_screen);
+    spd_value = lv_label_create(attitude_indicator_screen);
     style_text_pill(spd_value, &lv_font_montserrat_16);
     lv_obj_set_pos(spd_value, 158, 42);
     lv_label_set_text(spd_value, "0m/s");
@@ -282,10 +282,10 @@ void create_screen()
 }
 }
 
-void update_uav_hud(const UavHudData& data)
+void update_attitude_indicator(const AttitudeIndicatorData& data)
 {
     if (!initialized) return;
-    UavHudData safe = data;
+    AttitudeIndicatorData safe = data;
     if (!isfinite(safe.roll_deg)) safe.roll_deg = 0.0f;
     if (!isfinite(safe.pitch_deg)) safe.pitch_deg = 0.0f;
     if (!isfinite(safe.heading_deg)) safe.heading_deg = 0.0f;
@@ -325,7 +325,7 @@ void update_uav_hud(const UavHudData& data)
     have_last_data = true;
 }
 
-namespace lvgl_uav_hud
+namespace lvgl_attitude_indicator
 {
 void init()
 {
@@ -334,12 +334,12 @@ void init()
 
 void show()
 {
-    if (!hud_screen) return;
-    lv_obj_clear_flag(hud_screen, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_style_bg_color(hud_screen, lv_color_black(), 0);
-    lv_obj_set_style_bg_opa(hud_screen, LV_OPA_COVER, 0);
-    lv_obj_invalidate(hud_screen);
-    lv_scr_load(hud_screen);
+    if (!attitude_indicator_screen) return;
+    lv_obj_clear_flag(attitude_indicator_screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_bg_color(attitude_indicator_screen, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(attitude_indicator_screen, LV_OPA_COVER, 0);
+    lv_obj_invalidate(attitude_indicator_screen);
+    lv_scr_load(attitude_indicator_screen);
 }
 
 void hide()
@@ -347,9 +347,9 @@ void hide()
     /* ScreenManager performs the next immediate load. Do not cross-load here. */
 }
 
-void update(const UavHudData& data)
+void update(const AttitudeIndicatorData& data)
 {
-    update_uav_hud(data);
+    update_attitude_indicator(data);
 }
 
 void set_mock_enabled(bool enabled)
@@ -366,6 +366,6 @@ void update_mock()
     mock_data.heading_deg = fmodf(ms / 100.0f, 360.0f);
     mock_data.alt_m = 120.0f + 5.0f * sinf(ms / 2200.0f);
     mock_data.spd_mps = 14.0f + 2.0f * sinf(ms / 1600.0f);
-    update_uav_hud(mock_data);
+    update_attitude_indicator(mock_data);
 }
 }

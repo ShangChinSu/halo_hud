@@ -32,7 +32,7 @@ SCREENS = (
     ("trip_stats", "TripStatsScreen"),
     ("clock", "ClockScreen"),
     ("timer", "TimerScreen"),
-    ("uav_hud", "UavHudScreen"),
+    ("attitude_indicator", "AttitudeIndicatorScreen"),
     ("gnss_status", "GnssStatusScreen"),
 )
 
@@ -42,13 +42,13 @@ SCREENS = (
 FLOWS = (
     ("motion", "dashboard", "speed_kph"),
     ("motion", "trip_stats", "max_speed_kph"),
-    ("motion", "uav_hud", "speed_mps, altitude_m"),
+    ("motion", "attitude_indicator", "speed_mps, altitude_m"),
     ("motion", "gnss_status", "speed_kph"),
-    ("attitude", "uav_hud", "roll_deg, pitch_deg, heading_deg"),
+    ("attitude", "attitude_indicator", "roll_deg, pitch_deg, heading_deg"),
     ("attitude", "gnss_status", "heading_deg"),
     ("gnss", "dashboard", "speed_kph (fallback)"),
     ("gnss", "trip_stats", "max_speed_kph (speed fallback)"),
-    ("gnss", "uav_hud", "heading_deg (optional override)"),
+    ("gnss", "attitude_indicator", "heading_deg (optional override)"),
     ("gnss", "gnss_status", "GNSS fields, speed_kph (fallback)"),
     ("trip", "dashboard", "avg_speed_kph, moving_time_sec"),
     ("trip", "trip_stats", "avg_speed_kph, trip_distance_km, moving_time_sec"),
