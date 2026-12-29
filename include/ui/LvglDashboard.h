@@ -11,11 +11,19 @@ struct SpeedUiConfig
     float arc_max_speed = HALO_SPEED_ARC_MAX_KPH;
 };
 
+enum class DashboardMode
+{
+    Bike,
+    UAV,
+};
+
 namespace lvgl_dashboard
 {
 void init(Arduino_GFX* gfx);
 void show();
 void hide();
-void update(const RideMetrics& metrics);
+void update(const VehicleMetrics& metrics);
+void setMode(DashboardMode mode);
+DashboardMode mode();
 SpeedUiConfig& config();
 }

@@ -5,7 +5,7 @@ void GnssStatusScreen::onEnter(Arduino_GFX* gfx)
     lvgl_gnss_status::show();
 }
 
-void GnssStatusScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
+void GnssStatusScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     GnssStatusData data;
     data.lat_deg = metrics.gnss_lat_deg;

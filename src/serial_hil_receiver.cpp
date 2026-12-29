@@ -105,6 +105,13 @@ void SerialHilReceiver::processDelimitedFrame()
         bike_state_.last_update_ms = now;
         bike_last_update_ms_ = now;
         break;
+    case bike_hud_TelemetryEnvelope_nav_plan_tag:
+        telemetry_state_.navigation.distance_to_go_m = message.payload.nav_plan.distance_to_go_m;
+        telemetry_state_.navigation.remaining_waypoints = message.payload.nav_plan.remaining_waypoints;
+        telemetry_state_.navigation.seq++;
+        bike_state_.last_update_ms = now;
+        bike_last_update_ms_ = now;
+        break;
     default:
         rx_length_ = 0;
         return;

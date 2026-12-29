@@ -16,6 +16,8 @@ ImuSample" color="#d97706" fontcolor="#d97706"]
 TripStats" color="#db2777" fontcolor="#db2777"]
 		bike [label="bike
 BikeSensors" color="#0891b2" fontcolor="#0891b2"]
+		navigation [label="navigation
+NavigationPlan" color="#ea580c" fontcolor="#ea580c"]
 	}
 	subgraph cluster_screens {
 		color="#8091a5" fillcolor="#f7f4ed" fontname=Helvetica label="UI Screens / Pages" style="rounded,filled"
@@ -40,4 +42,5 @@ BikeSensors" color="#0891b2" fontcolor="#0891b2"]
 	trip -> dashboard [label="avg_speed_kph, moving_time_sec" color="#db2777" fontcolor="#db2777"]
 	trip -> trip_stats [label="avg_speed_kph, trip_distance_km, moving_time_sec" color="#db2777" fontcolor="#db2777"]
 	bike -> trip_stats [label=cadence_rpm color="#0891b2" fontcolor="#0891b2"]
+	navigation -> dashboard [label="distance_to_target_m, remaining_waypoints" color="#ea580c" fontcolor="#ea580c"]
 }

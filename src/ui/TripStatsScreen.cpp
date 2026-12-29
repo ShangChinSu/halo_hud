@@ -16,7 +16,7 @@ void TripStatsScreen::onEnter(Arduino_GFX* gfx)
 }
 
 
-void TripStatsScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
+void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     if (force_redraw)
     {

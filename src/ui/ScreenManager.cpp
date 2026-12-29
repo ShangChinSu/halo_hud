@@ -111,7 +111,7 @@ void ScreenManager::processGesture(TouchGesture gesture, int16_t x, int16_t y)
 }
 
 
-void ScreenManager::render(const RideMetrics& metrics)
+void ScreenManager::render(const VehicleMetrics& metrics)
 {
     if (screen_count == 0 || screens[current_index] == nullptr) return;
 

@@ -4,10 +4,10 @@
 
 
 /**
- * @brief Unified telemetry data model for the bike computer.
- * Represents the single source of truth passed to UI and loggers.
+ * @brief Unified telemetry data model for Bike and UAV dashboards.
+ * Represents the shared vehicle state passed to UI and loggers.
  */
-struct RideMetrics
+struct VehicleMetrics
 {
     // Instantaneous readings
     float speed_kph = 0.0f;
@@ -34,6 +34,11 @@ struct RideMetrics
     bool has_trip_stats = false;
     bool has_speed = false;
     bool has_cadence = false;
+
+    // UAV navigation
+    float distance_to_target_m = 0.0f;
+    uint32_t remaining_waypoints = 0;
+    bool has_navigation = false;
 
     // System status
     uint8_t battery_percent = 100;

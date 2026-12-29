@@ -55,7 +55,7 @@ public:
 
     virtual const char* getName() const = 0;
     virtual void onEnter(Arduino_GFX* gfx) {}
-    virtual void render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw) = 0;
+    virtual void render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw) = 0;
     virtual void handleGesture(TouchGesture gesture) {}
     virtual void handleTouch(TouchGesture gesture, int16_t x, int16_t y) { handleGesture(gesture); }
     virtual void onExit(Arduino_GFX* gfx) {}

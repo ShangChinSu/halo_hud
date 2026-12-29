@@ -20,7 +20,7 @@ public:
     void setScreen(size_t index);
 
     void processGesture(TouchGesture gesture, int16_t x = -1, int16_t y = -1);
-    void render(const RideMetrics& metrics);
+    void render(const VehicleMetrics& metrics);
 
     size_t getActiveIndex() const { return current_index; }
     size_t getScreenCount() const { return screen_count; }

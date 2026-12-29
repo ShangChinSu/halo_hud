@@ -57,6 +57,12 @@ struct BikeState {
     uint32_t seq = 0;
 };
 
+struct NavigationState {
+    float distance_to_go_m = 0.0f;
+    uint32_t remaining_waypoints = 0;
+    uint32_t seq = 0;
+};
+
 struct TelemetryState {
     MotionState motion;
     AttitudeState attitude;
@@ -64,4 +70,5 @@ struct TelemetryState {
     ImuState imu;
     TripState trip;
     BikeState bike;
+    NavigationState navigation;
 };

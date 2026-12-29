@@ -227,7 +227,7 @@ void TimerScreen::drawButton(Arduino_GFX* gfx, int16_t x, int16_t y, int16_t w, 
 }
 
 
-void TimerScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
+void TimerScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     bool redraw = force_redraw || needs_full_redraw;
     needs_full_redraw = false;

@@ -7,7 +7,7 @@ void AttitudeIndicatorScreen::onEnter(Arduino_GFX* gfx)
     lvgl_attitude_indicator::show();
 }
 
-void AttitudeIndicatorScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
+void AttitudeIndicatorScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     AttitudeIndicatorData data;
     data.roll_deg = metrics.roll_deg;

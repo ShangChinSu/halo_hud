@@ -15,6 +15,9 @@ PB_BIND(bike_hud_Kinematics, bike_hud_Kinematics, AUTO)
 PB_BIND(bike_hud_Attitude, bike_hud_Attitude, AUTO)
 
 
+PB_BIND(bike_hud_NavigationPlan, bike_hud_NavigationPlan, AUTO)
+
+
 PB_BIND(bike_hud_GnssFix, bike_hud_GnssFix, AUTO)
 
 

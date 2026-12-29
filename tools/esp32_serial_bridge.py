@@ -203,6 +203,14 @@ class ESP32SerialClient:
         gnss.speed_mps = self._finite("speed_mps", speed_mps)
         self._send_envelope(envelope)
 
+    def send_navigation(self, distance_to_go_m: float, remaining_waypoints: int,) -> None:
+        envelope = telemetry_pb2.TelemetryEnvelope()
+        envelope.nav_plan.distance_to_go_m = self._finite(
+            "distance_to_go_m", distance_to_go_m
+        )
+        envelope.nav_plan.remaining_waypoints = int(remaining_waypoints)
+        self._send_envelope(envelope)
+
 
 class MockRider(ESP32SerialClient):
     pass
@@ -259,6 +267,11 @@ def main() -> None:
                 speed = 22.5 + 22.5 * math.sin(phase)
                 distance += max(speed, 0.0) / 3600.0 * 0.1
                 client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True)
+                distance_to_go_m = 1250.0 - 25.0 * elapsed
+                while distance_to_go_m < 25.0:
+                    distance_to_go_m += 1225.0
+                remaining_waypoints = max(0, 7 - int(elapsed / 49.0) % 8)
+                client.send_navigation(distance_to_go_m, remaining_waypoints)
                 client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03)
                 client.send_attitude(18.0 * math.sin(phase), 8.0 * math.sin(phase * 0.5), elapsed * 12.0,)
                 fix_states = (

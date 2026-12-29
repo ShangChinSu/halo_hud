@@ -65,7 +65,7 @@ GnssStatusScreen gnss_status_screen;
 #endif
 
 // * Telemetry State
-RideMetrics ride_metrics;
+VehicleMetrics vehicle_metrics;
 SerialHilReceiver serial_hil_receiver(3000);
 
 // * Timing
@@ -195,7 +195,7 @@ void loop()
 	LegacyBikeState hil_state;
 	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
 	{
-		ride_metrics.speed_kph = hil_state.speed_kmh;
+		vehicle_metrics.speed_kph = hil_state.speed_kmh;
 	}
 	LegacyImuState hil_imu;
 	if (serial_hil_receiver.getLatestImu(hil_imu))
@@ -209,65 +209,71 @@ void loop()
 		const float qx = telemetry.attitude.qx;
 		const float qy = telemetry.attitude.qy;
 		const float qz = telemetry.attitude.qz;
-		ride_metrics.roll_deg = atan2f(2.0f * (qw * qx + qy * qz),
+		vehicle_metrics.roll_deg = atan2f(2.0f * (qw * qx + qy * qz),
 									   1.0f - 2.0f * (qx * qx + qy * qy)) * 180.0f / PI;
 		float pitch_sin = 2.0f * (qw * qy - qz * qx);
 		pitch_sin = fmaxf(-1.0f, fminf(1.0f, pitch_sin));
-		ride_metrics.pitch_deg = asinf(pitch_sin) * 180.0f / PI;
-		ride_metrics.heading_deg = atan2f(2.0f * (qw * qz + qx * qy),
+		vehicle_metrics.pitch_deg = asinf(pitch_sin) * 180.0f / PI;
+		vehicle_metrics.heading_deg = atan2f(2.0f * (qw * qz + qx * qy),
 										  1.0f - 2.0f * (qy * qy + qz * qz)) * 180.0f / PI;
-		if (ride_metrics.heading_deg < 0.0f)
+		if (vehicle_metrics.heading_deg < 0.0f)
 		{
-			ride_metrics.heading_deg += 360.0f;
+			vehicle_metrics.heading_deg += 360.0f;
 		}
 	}
 	if (telemetry.motion.seq > 0)
 	{
-		ride_metrics.speed_mps = telemetry.motion.speed_mps;
-		ride_metrics.speed_kph = telemetry.motion.speed_mps * 3.6f;
-		ride_metrics.altitude_m = telemetry.motion.alt_rel_m;
-		ride_metrics.has_speed = true;
-		if (ride_metrics.speed_kph > ride_metrics.max_speed_kph)
+		vehicle_metrics.speed_mps = telemetry.motion.speed_mps;
+		vehicle_metrics.speed_kph = telemetry.motion.speed_mps * 3.6f;
+		vehicle_metrics.altitude_m = telemetry.motion.alt_rel_m;
+		vehicle_metrics.has_speed = true;
+		if (vehicle_metrics.speed_kph > vehicle_metrics.max_speed_kph)
 		{
-			ride_metrics.max_speed_kph = ride_metrics.speed_kph;
+			vehicle_metrics.max_speed_kph = vehicle_metrics.speed_kph;
 		}
 	}
 	if (telemetry.gnss.seq > 0)
 	{
-		ride_metrics.gnss_lat_deg = telemetry.gnss.lat_deg;
-		ride_metrics.gnss_lon_deg = telemetry.gnss.lon_deg;
-		ride_metrics.gnss_alt_m = telemetry.gnss.alt_msl_m;
-		ride_metrics.gnss_satellites = telemetry.gnss.sat_count;
-		ride_metrics.gnss_fix_type = telemetry.gnss.fix_type;
+		vehicle_metrics.gnss_lat_deg = telemetry.gnss.lat_deg;
+		vehicle_metrics.gnss_lon_deg = telemetry.gnss.lon_deg;
+		vehicle_metrics.gnss_alt_m = telemetry.gnss.alt_msl_m;
+		vehicle_metrics.gnss_satellites = telemetry.gnss.sat_count;
+		vehicle_metrics.gnss_fix_type = telemetry.gnss.fix_type;
 		if (telemetry.gnss.has_hdop)
 		{
-			ride_metrics.gnss_hdop = telemetry.gnss.hdop;
+			vehicle_metrics.gnss_hdop = telemetry.gnss.hdop;
 		}
 		if (telemetry.gnss.has_heading_deg)
 		{
-			ride_metrics.heading_deg = telemetry.gnss.heading_deg;
+			vehicle_metrics.heading_deg = telemetry.gnss.heading_deg;
 		}
 		if (telemetry.motion.seq == 0 && telemetry.gnss.has_speed_mps)
 		{
-			ride_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
-			ride_metrics.has_speed = true;
-			if (ride_metrics.speed_kph > ride_metrics.max_speed_kph)
+			vehicle_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
+			vehicle_metrics.has_speed = true;
+			if (vehicle_metrics.speed_kph > vehicle_metrics.max_speed_kph)
 			{
-				ride_metrics.max_speed_kph = ride_metrics.speed_kph;
+				vehicle_metrics.max_speed_kph = vehicle_metrics.speed_kph;
 			}
 		}
 	}
 	if (telemetry.trip.seq > 0)
 	{
-		ride_metrics.avg_speed_kph = telemetry.trip.avg_speed_mps * 3.6f;
-		ride_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
-		ride_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
-		ride_metrics.has_trip_stats = true;
+		vehicle_metrics.avg_speed_kph = telemetry.trip.avg_speed_mps * 3.6f;
+		vehicle_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
+		vehicle_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
+		vehicle_metrics.has_trip_stats = true;
 	}
 	if (telemetry.bike.seq > 0)
 	{
-		ride_metrics.cadence_rpm = static_cast<uint16_t>(telemetry.bike.cadence_rpm);
-		ride_metrics.has_cadence = true;
+		vehicle_metrics.cadence_rpm = static_cast<uint16_t>(telemetry.bike.cadence_rpm);
+		vehicle_metrics.has_cadence = true;
+	}
+	if (telemetry.navigation.seq > 0)
+	{
+		vehicle_metrics.distance_to_target_m = telemetry.navigation.distance_to_go_m;
+		vehicle_metrics.remaining_waypoints = telemetry.navigation.remaining_waypoints;
+		vehicle_metrics.has_navigation = true;
 	}
 
 	// 1. Poll Touch & Gestures
@@ -294,8 +300,8 @@ void loop()
 	if (imu.isConnected() && !hil_active)
 	{
 		imu.update();
-		ride_metrics.grade_percent = imu.getGradePercent();
-		ride_metrics.pitch_deg     = imu.getPitchDeg();
+		vehicle_metrics.grade_percent = imu.getGradePercent();
+		vehicle_metrics.pitch_deg     = imu.getPitchDeg();
 	}
 
 	// 3. Handle background WiFi retry / SNTP trigger upon connect
@@ -319,19 +325,21 @@ void loop()
 	{
 		last_sim_tick = now;
 
-		if (ride_metrics.is_recording && !hil_active)
+#if HALO_HUD_MODE != HALO_MODE_DRONE
+		if (vehicle_metrics.is_recording && !hil_active)
 		{
 			// Gentle speed oscillation between 23.0 and 27.5 km/h for visual feedback
 			static float phase = 0.0f;
 			phase += 0.1f;
-			ride_metrics.speed_kph = 25.0f + 2.5f * sinf(phase);
+			vehicle_metrics.speed_kph = 25.0f + 2.5f * sinf(phase);
 		}
+#endif
 	}
 
 	// 3. UI Render (every 60ms ~ 16 FPS for smooth updates without flickering)
 	if (now - last_ui_tick >= 60)
 	{
 		last_ui_tick = now;
-		screen_manager.render(ride_metrics);
+		screen_manager.render(vehicle_metrics);
 	}
 }

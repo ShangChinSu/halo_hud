@@ -28,6 +28,12 @@ SpeedUiConfig ui_config;
 bool initialized = false;
 float last_speed = NAN;
 int16_t mask_rendered_height = -1;
+DashboardMode dashboard_mode =
+#if HALO_HUD_MODE == HALO_MODE_DRONE
+    DashboardMode::UAV;
+#else
+    DashboardMode::Bike;
+#endif
 
 void flush_display(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_p)
 {
@@ -180,7 +186,7 @@ void hide()
        previous screen object or LVGL may expose an unpainted default layer. */
 }
 
-void update(const RideMetrics& metrics)
+void update(const VehicleMetrics& metrics)
 {
     if (!initialized) return;
 
@@ -195,24 +201,49 @@ void update(const RideMetrics& metrics)
         mask_rendered_height = target_mask;
     }
 
-    if (!isnan(last_speed) && fabsf(speed - last_speed) < 0.05f) return;
-    last_speed = speed;
+    if (isnan(last_speed) || fabsf(speed - last_speed) >= 0.05f)
+    {
+        char speed_text[16];
+        snprintf(speed_text, sizeof(speed_text), "%.1f", speed);
+        lv_label_set_text(speed_label, speed_text);
+        last_speed = speed;
+    }
 
-    char speed_text[16];
-    snprintf(speed_text, sizeof(speed_text), "%.1f", speed);
-    lv_label_set_text(speed_label, speed_text);
-
-    char avg_text[32];
-    snprintf(avg_text, sizeof(avg_text), "AVG %.1f", metrics.avg_speed_kph);
-    lv_label_set_text(avg_label, avg_text);
-
-    uint32_t hours = metrics.moving_time_sec / 3600;
-    uint32_t minutes = (metrics.moving_time_sec % 3600) / 60;
-    uint32_t seconds = metrics.moving_time_sec % 60;
-    char time_text[32];
-    snprintf(time_text, sizeof(time_text), "TIME %02lu:%02lu:%02lu",
-             (unsigned long)hours, (unsigned long)minutes, (unsigned long)seconds);
-    lv_label_set_text(time_label, time_text);
+    char primary_text[32];
+    char secondary_text[32];
+    if (dashboard_mode == DashboardMode::Bike)
+    {
+        snprintf(primary_text, sizeof(primary_text), "AVG %.1f", metrics.avg_speed_kph);
+        snprintf(secondary_text, sizeof(secondary_text), "DIST %.2f km", metrics.trip_distance_km);
+    }
+    else
+    {
+        if (!metrics.has_navigation)
+        {
+            snprintf(primary_text, sizeof(primary_text), "TARGET --");
+        }
+        else if (metrics.distance_to_target_m >= 1000.0f)
+        {
+            snprintf(primary_text, sizeof(primary_text), "TARGET %.2f km",
+                     metrics.distance_to_target_m / 1000.0f);
+        }
+        else
+        {
+            snprintf(primary_text, sizeof(primary_text), "TARGET %.0f m",
+                     metrics.distance_to_target_m);
+        }
+        if (metrics.has_navigation)
+        {
+            snprintf(secondary_text, sizeof(secondary_text), "WP %lu",
+                     (unsigned long)metrics.remaining_waypoints);
+        }
+        else
+        {
+            snprintf(secondary_text, sizeof(secondary_text), "WP --");
+        }
+    }
+    lv_label_set_text(avg_label, primary_text);
+    lv_label_set_text(time_label, secondary_text);
 
     int arc_value = (int)roundf(fminf(speed / arc_max, 1.0f) * 100.0f);
     lv_arc_set_value(arc, arc_value);
@@ -239,6 +270,17 @@ void update(const RideMetrics& metrics)
 SpeedUiConfig& config()
 {
     return ui_config;
+}
+
+void setMode(DashboardMode mode)
+{
+    dashboard_mode = mode;
+    last_speed = NAN;
+}
+
+DashboardMode mode()
+{
+    return dashboard_mode;
 }
 
 }

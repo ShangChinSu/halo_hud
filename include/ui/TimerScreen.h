@@ -13,7 +13,7 @@ public:
     const char* getName() const override { return "Timer"; }
 
     void onEnter(Arduino_GFX* gfx) override;
-    void render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw) override;
+    void render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw) override;
     void handleTouch(TouchGesture gesture, int16_t x, int16_t y) override;
 
     /**

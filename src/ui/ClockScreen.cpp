@@ -18,7 +18,7 @@ void ClockScreen::onEnter(Arduino_GFX* gfx)
 }
 
 
-void ClockScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool force_redraw)
+void ClockScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     // Retrieve system time safely
     time_t raw_time = time(nullptr);

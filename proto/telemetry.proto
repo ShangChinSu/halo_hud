@@ -12,6 +12,7 @@ message TelemetryEnvelope {
         ImuSample imu = 4;
         TripStats trip = 5;
         BikeSensors bike = 6;
+        NavigationPlan nav_plan = 7;
     }
 }
 
@@ -27,6 +28,11 @@ message Attitude {
     float qx = 2;
     float qy = 3;
     float qz = 4;
+}
+
+message NavigationPlan {
+    float distance_to_go_m = 1;
+    uint32 remaining_waypoints = 2;
 }
 
 message GnssFix {
@@ -58,6 +64,6 @@ message TripStats {
 }
 
 message BikeSensors {
-    float cadence_rpm = 1; // 踏頻
-    bool ble_connected = 2; // 感測器連線狀態
+    float cadence_rpm = 1;
+    bool ble_connected = 2;
 }

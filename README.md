@@ -34,3 +34,11 @@ tools/.venv/bin/python tools/esp32_serial_bridge.py --trip-stats-test
 This sends changing Motion, TripStats, and BikeSensors envelopes every two
 seconds. Max speed should reach 24.0 km/h and remain there when current speed
 drops; heart rate displays `--` because the schema has no heart-rate field.
+
+The default bridge run also sends changing Motion, NavigationPlan, attitude,
+IMU, and GNSS envelopes at 10 Hz. This prepares Bike and UAV dashboard data
+from one command:
+
+```sh
+tools/.venv/bin/python tools/esp32_serial_bridge.py
+```

@@ -16,6 +16,7 @@ PAYLOADS = (
     ("imu", "imu\nImuSample"),
     ("trip", "trip\nTripStats"),
     ("bike", "bike\nBikeSensors"),
+    ("navigation", "navigation\nNavigationPlan"),
 )
 
 SOURCE_COLORS = {
@@ -25,6 +26,7 @@ SOURCE_COLORS = {
     "imu": "#d97706",
     "trip": "#db2777",
     "bike": "#0891b2",
+    "navigation": "#ea580c",
 }
 
 SCREENS = (
@@ -36,7 +38,7 @@ SCREENS = (
     ("gnss_status", "GnssStatusScreen"),
 )
 
-# Labels identify the RideMetrics values populated from the payload and read
+# Labels identify the VehicleMetrics values populated from the payload and read
 # by the destination screen. Only paths present in main.cpp and screen code
 # belong here.
 FLOWS = (
@@ -53,6 +55,7 @@ FLOWS = (
     ("trip", "dashboard", "avg_speed_kph, moving_time_sec"),
     ("trip", "trip_stats", "avg_speed_kph, trip_distance_km, moving_time_sec"),
     ("bike", "trip_stats", "cadence_rpm"),
+    ("navigation", "dashboard", "distance_to_target_m, remaining_waypoints"),
 )
 
 
