@@ -1,0 +1,43 @@
+digraph telemetry_flow {
+	graph [bgcolor=white fontname=Helvetica nodesep=0.45 pad=0.25 rankdir=LR ranksep=0.9]
+	edge [color="#536273" fontname=Helvetica fontsize=9]
+	subgraph cluster_sources {
+		color="#8091a5" fillcolor="#f2f5f9" fontname=Helvetica label="TelemetryState payloads" style="rounded,filled"
+		node [fillcolor=white fontname=Helvetica shape=box style="rounded,filled"]
+		motion [label="motion
+Kinematics" color="#2563eb" fontcolor="#2563eb"]
+		attitude [label="attitude
+Attitude" color="#7c3aed" fontcolor="#7c3aed"]
+		gnss [label="gnss
+GnssFix" color="#059669" fontcolor="#059669"]
+		imu [label="imu
+ImuSample" color="#d97706" fontcolor="#d97706"]
+		trip [label="trip
+TripStats" color="#db2777" fontcolor="#db2777"]
+		bike [label="bike
+BikeSensors" color="#0891b2" fontcolor="#0891b2"]
+	}
+	subgraph cluster_screens {
+		color="#8091a5" fillcolor="#f7f4ed" fontname=Helvetica label="UI Screens / Pages" style="rounded,filled"
+		node [color="#9a7b45" fillcolor=white fontname=Helvetica shape=component style=filled]
+		dashboard [label=DashboardScreen]
+		trip_stats [label=TripStatsScreen]
+		clock [label=ClockScreen]
+		timer [label=TimerScreen]
+		uav_hud [label=UavHudScreen]
+		gnss_status [label=GnssStatusScreen]
+	}
+	motion -> dashboard [label=speed_kph color="#2563eb" fontcolor="#2563eb"]
+	motion -> trip_stats [label=max_speed_kph color="#2563eb" fontcolor="#2563eb"]
+	motion -> uav_hud [label="speed_mps, altitude_m" color="#2563eb" fontcolor="#2563eb"]
+	motion -> gnss_status [label=speed_kph color="#2563eb" fontcolor="#2563eb"]
+	attitude -> uav_hud [label="roll_deg, pitch_deg, heading_deg" color="#7c3aed" fontcolor="#7c3aed"]
+	attitude -> gnss_status [label=heading_deg color="#7c3aed" fontcolor="#7c3aed"]
+	gnss -> dashboard [label="speed_kph (fallback)" color="#059669" fontcolor="#059669"]
+	gnss -> trip_stats [label="max_speed_kph (speed fallback)" color="#059669" fontcolor="#059669"]
+	gnss -> uav_hud [label="heading_deg (optional override)" color="#059669" fontcolor="#059669"]
+	gnss -> gnss_status [label="GNSS fields, speed_kph (fallback)" color="#059669" fontcolor="#059669"]
+	trip -> dashboard [label="avg_speed_kph, moving_time_sec" color="#db2777" fontcolor="#db2777"]
+	trip -> trip_stats [label="avg_speed_kph, trip_distance_km, moving_time_sec" color="#db2777" fontcolor="#db2777"]
+	bike -> trip_stats [label=cadence_rpm color="#0891b2" fontcolor="#0891b2"]
+}
