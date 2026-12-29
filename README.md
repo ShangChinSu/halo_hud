@@ -42,3 +42,37 @@ from one command:
 ```sh
 tools/.venv/bin/python tools/esp32_serial_bridge.py
 ```
+
+## Remote firmware builds
+
+Every push to `main`, pull request, and `workflow_dispatch` run builds the
+`dev_all`, `bike_hud`, and `drone_hud` PlatformIO environments. Open the
+GitHub Actions run and download the `halo-hud-firmware` artifact. The artifact
+contains, for each environment:
+
+- `*-merged.bin`: a complete 4 MB image that can be flashed at address `0x0`
+- `*-app.bin`: application image that can be flashed at address `0x10000`
+- `*-bootloader.bin` and `*-partitions.bin`
+- `*-firmware.elf`
+- `SHA256SUMS`
+
+For automatic builds, pushing a tag such as `v1.2.0` also creates a GitHub
+Release containing the firmware files.
+
+### Download and optionally flash
+
+Install and authenticate GitHub CLI, install esptool, then run:
+
+```sh
+gh auth login
+python3 -m pip install esptool
+
+# Download the latest successful main-branch build to ./dist
+tools/download_latest_firmware.sh drone_hud ./dist
+
+# Download and flash it to an ESP32-C3
+ESP32_PORT=/dev/cu.usbmodem1101 tools/download_latest_firmware.sh drone_hud ./dist
+```
+
+The download script defaults to `drone_hud`; use `bike_hud` or `dev_all` for
+the other builds.

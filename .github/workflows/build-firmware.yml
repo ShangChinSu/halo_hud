@@ -1,0 +1,91 @@
+name: Build firmware
+
+on:
+    push:
+        branches:
+            - main
+        tags:
+            - "v*"
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        env:
+            PIO_BUILD_DIR: .pio/build
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+                  cache: pip
+
+            - name: Install build tools
+              run: |
+                  python -m pip install --upgrade pip
+                  python -m pip install platformio esptool
+                  python -m pip install -r tools/requirements.txt
+
+            - name: Build all environments
+              run: pio run -e dev_all -e bike_hud -e drone_hud
+
+            - name: Regenerate telemetry sources
+              run: python tools/compile_proto.py
+
+            - name: Rebuild all environments
+              run: pio run -e dev_all -e bike_hud -e drone_hud
+
+            - name: Prepare firmware downloads
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  rm -rf dist
+                  mkdir -p dist
+
+                  for env_name in dev_all bike_hud drone_hud; do
+                      build_dir="${PIO_BUILD_DIR}/${env_name}"
+                      env_dir="dist/${env_name}"
+                      mkdir -p "${env_dir}"
+
+                      cp "${build_dir}/firmware.bin" "${env_dir}/${env_name}-app.bin"
+                      cp "${build_dir}/bootloader.bin" "${env_dir}/${env_name}-bootloader.bin"
+                      cp "${build_dir}/partitions.bin" "${env_dir}/${env_name}-partitions.bin"
+                      cp "${build_dir}/firmware.elf" "${env_dir}/${env_name}-firmware.elf"
+
+                      esptool.py --chip esp32c3 merge_bin \
+                          --flash_mode dio \
+                          --flash_freq 80m \
+                          --flash_size 4MB \
+                          -o "${env_dir}/${env_name}-merged.bin" \
+                          0x0 "${build_dir}/bootloader.bin" \
+                          0x8000 "${build_dir}/partitions.bin" \
+                          0x10000 "${build_dir}/firmware.bin"
+
+                      sha256sum "${env_dir}/${env_name}-merged.bin" \
+                          "${env_dir}/${env_name}-app.bin" \
+                          > "${env_dir}/SHA256SUMS"
+                  done
+
+            - name: Upload firmware artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: halo-hud-firmware
+                  path: dist
+                  if-no-files-found: error
+                  retention-days: 30
+
+            - name: Create GitHub release
+              if: startsWith(github.ref, 'refs/tags/v')
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: dist/**/*
+                  generate_release_notes: true
