@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import glob
 import math
 import signal
@@ -208,6 +209,14 @@ class MockRider(ESP32SerialClient):
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Send telemetry protobuf frames to the ESP32.")
+    parser.add_argument(
+        "--trip-stats-test",
+        action="store_true",
+        help="send changing speed, trip, and cadence values for the TripStatsScreen",
+    )
+    args = parser.parse_args()
+
     stop = False
 
     def request_stop(_signum, _frame) -> None:
@@ -220,6 +229,23 @@ def main() -> None:
     try:
         with MockRider() as client:
             print(f"Connected to {client.port} at {client.baudrate} baud")
+            if args.trip_stats_test:
+                print("TripStats test active: values update every 2 seconds; Ctrl+C to stop.")
+                samples = (
+                    (12.0, 10.0, 0.25, 30, 60.0),
+                    (24.0, 15.0, 0.50, 60, 75.0),
+                    (18.0, 16.0, 0.75, 90, 90.0),
+                )
+                sample_index = 0
+                while not stop:
+                    speed, avg_speed, distance, elapsed, cadence = samples[sample_index]
+                    client.send_bike_telemetry(
+                        speed, avg_speed, distance, elapsed, cadence, True
+                    )
+                    sample_index = (sample_index + 1) % len(samples)
+                    time.sleep(2.0)
+                return
+
             start = time.monotonic()
             next_tick = start
             distance = 0.0

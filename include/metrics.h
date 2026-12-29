@@ -31,6 +31,9 @@ struct RideMetrics
     float avg_speed_kph = 0.0f;
     float max_speed_kph = 0.0f;
     uint32_t moving_time_sec = 0;
+    bool has_trip_stats = false;
+    bool has_speed = false;
+    bool has_cadence = false;
 
     // System status
     uint8_t battery_percent = 100;

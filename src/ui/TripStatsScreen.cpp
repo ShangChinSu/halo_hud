@@ -7,8 +7,12 @@ void TripStatsScreen::onEnter(Arduino_GFX* gfx)
 {
     last_avg = -1.0f;
     last_max = -1.0f;
+    last_distance = -1.0f;
+    last_elapsed = UINT32_MAX;
     last_cadence = 0xFFFF;
-    last_hr = 0xFF;
+    last_trip_available = false;
+    last_speed_available = false;
+    last_cadence_available = false;
 }
 
 
@@ -25,69 +29,118 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const RideMetrics& metrics, bool 
         // Title
         gfx->setTextColor(0xFFE0, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(55, 38);
+        gfx->setCursor(55, 24);
         gfx->print("TRIP STATS");
 
-        gfx->drawFastHLine(45, 62, 150, 0x39E7);
+        gfx->drawFastHLine(45, 49, 150, 0x39E7);
 
-        // Labels
         gfx->setTextColor(0xC618, BLACK);
         gfx->setTextSize(1);
-
-        gfx->setCursor(45, 75);
+        gfx->setCursor(45, 52);
         gfx->print("AVG SPEED:");
-
-        gfx->setCursor(45, 108);
+        gfx->setCursor(45, 78);
         gfx->print("MAX SPEED:");
-
-        gfx->setCursor(45, 141);
+        gfx->setCursor(45, 104);
         gfx->print("CADENCE:");
-
-        gfx->setCursor(45, 174);
+        gfx->setCursor(45, 130);
         gfx->print("HEART RATE:");
+        gfx->setCursor(45, 156);
+        gfx->print("DISTANCE:");
+        gfx->setCursor(45, 182);
+        gfx->print("ELAPSED:");
 
-        // Page indicator dots at bottom (4 pages: 2nd active)
         ui::drawPageDots(gfx, 1, 4, 0xFFE0);
     }
 
-    // Avg speed
-    if (force_redraw || abs(last_avg - metrics.avg_speed_kph) > 0.05f)
+    if (force_redraw || metrics.has_trip_stats != last_trip_available ||
+        (metrics.has_trip_stats &&
+         (abs(last_avg - metrics.avg_speed_kph) >= 0.05f ||
+          abs(last_distance - metrics.trip_distance_km) >= 0.005f ||
+          last_elapsed != metrics.moving_time_sec)))
     {
+        last_trip_available = metrics.has_trip_stats;
         last_avg = metrics.avg_speed_kph;
+        last_distance = metrics.trip_distance_km;
+        last_elapsed = metrics.moving_time_sec;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(45, 87);
-        gfx->printf("%.1f km/h  ", metrics.avg_speed_kph);
+        gfx->setCursor(45, 61);
+        if (metrics.has_trip_stats)
+        {
+            gfx->printf("%.1f km/h  ", metrics.avg_speed_kph);
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
+        gfx->setCursor(45, 165);
+        if (metrics.has_trip_stats)
+        {
+            gfx->printf("%.2f km  ", metrics.trip_distance_km);
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
+        gfx->setCursor(45, 191);
+        if (metrics.has_trip_stats)
+        {
+            const uint32_t hours = metrics.moving_time_sec / 3600;
+            const uint32_t minutes = (metrics.moving_time_sec / 60) % 60;
+            const uint32_t seconds = metrics.moving_time_sec % 60;
+            gfx->printf("%02lu:%02lu:%02lu  ",
+                        static_cast<unsigned long>(hours),
+                        static_cast<unsigned long>(minutes),
+                        static_cast<unsigned long>(seconds));
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
     }
 
-    // Max speed
-    if (force_redraw || abs(last_max - metrics.max_speed_kph) > 0.05f)
+    if (force_redraw || metrics.has_speed != last_speed_available ||
+        (metrics.has_speed && abs(last_max - metrics.max_speed_kph) >= 0.05f))
     {
+        last_speed_available = metrics.has_speed;
         last_max = metrics.max_speed_kph;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(45, 120);
-        gfx->printf("%.1f km/h  ", metrics.max_speed_kph);
+        gfx->setCursor(45, 87);
+        if (metrics.has_speed)
+        {
+            gfx->printf("%.1f km/h  ", metrics.max_speed_kph);
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
     }
 
-    // Cadence
-    if (force_redraw || last_cadence != metrics.cadence_rpm)
+    if (force_redraw || metrics.has_cadence != last_cadence_available ||
+        (metrics.has_cadence && last_cadence != metrics.cadence_rpm))
     {
+        last_cadence_available = metrics.has_cadence;
         last_cadence = metrics.cadence_rpm;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(45, 153);
-        gfx->printf("%u rpm  ", metrics.cadence_rpm);
+        gfx->setCursor(45, 113);
+        if (metrics.has_cadence)
+        {
+            gfx->printf("%u rpm  ", metrics.cadence_rpm);
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
     }
 
-    // Heart rate
-    if (force_redraw || last_hr != metrics.heart_rate_bpm)
+    if (force_redraw)
     {
-        last_hr = metrics.heart_rate_bpm;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(45, 186);
-        gfx->printf("%u bpm  ", metrics.heart_rate_bpm);
+        gfx->setCursor(45, 139);
+        gfx->print("--        ");
     }
 }
 

@@ -175,17 +175,6 @@ void setup()
 #endif
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
-	// 4. Initial Sample Telemetry
-	ride_metrics.speed_kph = 25.4f;
-	ride_metrics.cadence_rpm = 82;
-	ride_metrics.heart_rate_bpm = 138;
-	ride_metrics.avg_speed_kph = 22.1f;
-	ride_metrics.max_speed_kph = 37.8f;
-	ride_metrics.trip_distance_km = 4.25f;
-	ride_metrics.moving_time_sec = 690; // 11m 30s
-	ride_metrics.battery_percent = 92;
-	ride_metrics.is_recording = true;
-
 	// 5. Connect WiFi & sync time (non-blocking timeout)
 	wifi::initialization();
 	configTime(system_config::gmtOffset_sec, system_config::daylightOffset_sec, system_config::ntpServer1, system_config::ntpServer2);
@@ -207,10 +196,6 @@ void loop()
 	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
 	{
 		ride_metrics.speed_kph = hil_state.speed_kmh;
-		ride_metrics.avg_speed_kph = hil_state.avg_speed_kmh;
-		ride_metrics.trip_distance_km = hil_state.distance_km;
-		ride_metrics.moving_time_sec = hil_state.ride_time_sec;
-		ride_metrics.cadence_rpm = static_cast<uint16_t>(hil_state.cadence_rpm);
 	}
 	LegacyImuState hil_imu;
 	if (serial_hil_receiver.getLatestImu(hil_imu))
@@ -241,6 +226,11 @@ void loop()
 		ride_metrics.speed_mps = telemetry.motion.speed_mps;
 		ride_metrics.speed_kph = telemetry.motion.speed_mps * 3.6f;
 		ride_metrics.altitude_m = telemetry.motion.alt_rel_m;
+		ride_metrics.has_speed = true;
+		if (ride_metrics.speed_kph > ride_metrics.max_speed_kph)
+		{
+			ride_metrics.max_speed_kph = ride_metrics.speed_kph;
+		}
 	}
 	if (telemetry.gnss.seq > 0)
 	{
@@ -260,7 +250,24 @@ void loop()
 		if (telemetry.motion.seq == 0 && telemetry.gnss.has_speed_mps)
 		{
 			ride_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
+			ride_metrics.has_speed = true;
+			if (ride_metrics.speed_kph > ride_metrics.max_speed_kph)
+			{
+				ride_metrics.max_speed_kph = ride_metrics.speed_kph;
+			}
 		}
+	}
+	if (telemetry.trip.seq > 0)
+	{
+		ride_metrics.avg_speed_kph = telemetry.trip.avg_speed_mps * 3.6f;
+		ride_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
+		ride_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
+		ride_metrics.has_trip_stats = true;
+	}
+	if (telemetry.bike.seq > 0)
+	{
+		ride_metrics.cadence_rpm = static_cast<uint16_t>(telemetry.bike.cadence_rpm);
+		ride_metrics.has_cadence = true;
 	}
 
 	// 1. Poll Touch & Gestures
@@ -314,9 +321,6 @@ void loop()
 
 		if (ride_metrics.is_recording && !hil_active)
 		{
-			ride_metrics.moving_time_sec++;
-			ride_metrics.trip_distance_km += (ride_metrics.speed_kph / 3600.0f);
-
 			// Gentle speed oscillation between 23.0 and 27.5 km/h for visual feedback
 			static float phase = 0.0f;
 			phase += 0.1f;

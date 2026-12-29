@@ -24,3 +24,13 @@ integration are separate layers under `src/`. The receiver is integrated into
 the main loop without calling LVGL and does not block `lv_timer_handler()`.
 Valid HIL packets replace the built-in telemetry simulation, and bike speed is
 zeroed after 3000 ms without a valid bike packet.
+
+To exercise the Trip Stats screen with changing protobuf values, run:
+
+```sh
+tools/.venv/bin/python tools/esp32_serial_bridge.py --trip-stats-test
+```
+
+This sends changing Motion, TripStats, and BikeSensors envelopes every two
+seconds. Max speed should reach 24.0 km/h and remain there when current speed
+drops; heart rate displays `--` because the schema has no heart-rate field.

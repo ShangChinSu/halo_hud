@@ -15,6 +15,10 @@ public:
 private:
     float last_avg = -1.0f;
     float last_max = -1.0f;
+    float last_distance = -1.0f;
+    uint32_t last_elapsed = UINT32_MAX;
     uint16_t last_cadence = 0xFFFF;
-    uint8_t last_hr = 0xFF;
+    bool last_trip_available = false;
+    bool last_speed_available = false;
+    bool last_cadence_available = false;
 };
