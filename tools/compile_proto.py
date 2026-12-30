@@ -8,7 +8,18 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 PROTO_DIR = ROOT / "proto"
 TOOLS_DIR = ROOT / "tools"
-NANOPB_GENERATOR = ROOT / ".pio/libdeps/esp32-c3-devkitm-1/Nanopb/generator/nanopb_generator.py"
+
+
+def find_nanopb_generator() -> Path:
+    candidates = sorted(
+        (ROOT / ".pio" / "libdeps").glob("*/Nanopb/generator/nanopb_generator.py"),
+        key=str,
+    )
+    if not candidates:
+        raise FileNotFoundError(
+            "Nanopb generator not found. Run 'pio run' to install dependencies first."
+        )
+    return candidates[0]
 
 
 def main() -> None:
@@ -21,10 +32,11 @@ def main() -> None:
         ],
         check=True,
     )
+    nanopb_generator = find_nanopb_generator()
     subprocess.run(
         [
             sys.executable,
-            str(NANOPB_GENERATOR),
+            str(nanopb_generator),
             "-I", str(PROTO_DIR),
             "-D", str(ROOT / "src/generated"),
             str(PROTO_DIR / "telemetry.proto"),
