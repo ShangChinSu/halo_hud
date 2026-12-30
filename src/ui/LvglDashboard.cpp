@@ -190,7 +190,7 @@ void update(const VehicleMetrics& metrics)
 {
     if (!initialized) return;
 
-    float speed = fmaxf(0.0f, metrics.speed_kph);
+    float speed = fmaxf(0.0f, metrics.speed_mps * 3.6f);
     float arc_max = ui_config.arc_max_speed > 0.0f ? ui_config.arc_max_speed : 1.0f;
     float reveal = constrain(speed / arc_max, 0.0f, 1.0f);
     int target_mask = (int)lroundf((1.0f - reveal) * 240.0f);
@@ -213,7 +213,7 @@ void update(const VehicleMetrics& metrics)
     char secondary_text[32];
     if (dashboard_mode == DashboardMode::Bike)
     {
-        snprintf(primary_text, sizeof(primary_text), "AVG %.1f", metrics.avg_speed_kph);
+        snprintf(primary_text, sizeof(primary_text), "AVG %.1f", metrics.avg_speed_mps * 3.6f);
         snprintf(secondary_text, sizeof(secondary_text), "DIST %.2f km", metrics.trip_distance_km);
     }
     else

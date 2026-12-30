@@ -1,6 +1,54 @@
 # Instruction
 ~/.platformio/penv/bin/pio pkg install
 
+## VehicleMetrics data-to-screen map
+
+`VehicleMetrics` is the shared UI data model in `include/metrics.h`. The
+currently active `IScreen` receives a reference to it through
+`ScreenManager::render()`.
+
+```text
+VehicleMetrics
+└── ScreenManager::render(metrics)
+    ├── AttitudeIndicatorScreen
+    │   ├── roll_deg
+    │   ├── pitch_deg
+    │   ├── heading_deg
+    │   ├── altitude_m
+    │   └── speed_mps
+    ├── GnssStatusScreen
+    │   └── gnss
+    │       ├── lat_deg
+    │       ├── lon_deg
+    │       ├── alt_m
+    │       ├── hdop / has_hdop
+    │       ├── speed_mps / has_speed
+    │       ├── heading_deg / has_heading
+    │       ├── satellites
+    │       └── fix_type
+    ├── DashboardScreen
+    │   ├── speed_mps
+    │   ├── avg_speed_mps
+    │   ├── trip_distance_km
+    │   ├── distance_to_target_m
+    │   ├── remaining_waypoints
+    │   └── has_navigation
+    ├── TripStatsScreen
+    │   ├── avg_speed_mps
+    │   ├── trip_distance_km
+    │   ├── moving_time_sec
+    │   ├── max_speed_mps
+    │   ├── cadence_rpm
+    │   └── associated availability flags
+    └── ClockScreen
+        └── battery_percent
+```
+
+Speed values in `VehicleMetrics` use meters/second. Screens convert to km/h
+only for display. GNSS data is kept in the nested `gnss` structure and does not
+replace the vehicle's motion-derived `speed_mps` or attitude-derived
+`heading_deg`.
+
 ## ESP32 USB serial HIL bridge
 
 The PC and ESP32 exchange Nanopb-encoded `TelemetryEnvelope` messages at

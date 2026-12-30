@@ -12,7 +12,7 @@ DOCS_DIR = ROOT / "docs"
 PAYLOADS = (
     ("motion", "motion\nKinematics"),
     ("attitude", "attitude\nAttitude"),
-    ("gnss", "gnss\nGnssFix"),
+    ("gnss", "gnss\nGnssStatus"),
     ("imu", "imu\nImuSample"),
     ("trip", "trip\nTripStats"),
     ("bike", "bike\nBikeSensors"),
@@ -42,18 +42,17 @@ SCREENS = (
 # by the destination screen. Only paths present in main.cpp and screen code
 # belong here.
 FLOWS = (
-    ("motion", "dashboard", "speed_kph"),
-    ("motion", "trip_stats", "max_speed_kph"),
+    ("motion", "dashboard", "speed_mps"),
+    ("motion", "trip_stats", "max_speed_mps"),
     ("motion", "attitude_indicator", "speed_mps, altitude_m"),
-    ("motion", "gnss_status", "speed_kph"),
+    ("motion", "gnss_status", "none"),
     ("attitude", "attitude_indicator", "roll_deg, pitch_deg, heading_deg"),
-    ("attitude", "gnss_status", "heading_deg"),
-    ("gnss", "dashboard", "speed_kph (fallback)"),
-    ("gnss", "trip_stats", "max_speed_kph (speed fallback)"),
-    ("gnss", "attitude_indicator", "heading_deg (optional override)"),
-    ("gnss", "gnss_status", "GNSS fields, speed_kph (fallback)"),
-    ("trip", "dashboard", "avg_speed_kph, moving_time_sec"),
-    ("trip", "trip_stats", "avg_speed_kph, trip_distance_km, moving_time_sec"),
+    ("gnss", "dashboard", "none"),
+    ("gnss", "trip_stats", "none"),
+    ("gnss", "attitude_indicator", "none"),
+    ("gnss", "gnss_status", "gnss.lat/lon/alt/hdop/speed/heading"),
+    ("trip", "dashboard", "avg_speed_mps, moving_time_sec"),
+    ("trip", "trip_stats", "avg_speed_mps, trip_distance_km, moving_time_sec"),
     ("bike", "trip_stats", "cadence_rpm"),
     ("navigation", "dashboard", "distance_to_target_m, remaining_waypoints"),
 )

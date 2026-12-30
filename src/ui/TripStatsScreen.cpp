@@ -54,12 +54,12 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bo
 
     if (force_redraw || metrics.has_trip_stats != last_trip_available ||
         (metrics.has_trip_stats &&
-         (abs(last_avg - metrics.avg_speed_kph) >= 0.05f ||
+         (abs(last_avg - metrics.avg_speed_mps * 3.6f) >= 0.05f ||
           abs(last_distance - metrics.trip_distance_km) >= 0.005f ||
           last_elapsed != metrics.moving_time_sec)))
     {
         last_trip_available = metrics.has_trip_stats;
-        last_avg = metrics.avg_speed_kph;
+        last_avg = metrics.avg_speed_mps * 3.6f;
         last_distance = metrics.trip_distance_km;
         last_elapsed = metrics.moving_time_sec;
         gfx->setTextColor(WHITE, BLACK);
@@ -67,7 +67,7 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bo
         gfx->setCursor(45, 61);
         if (metrics.has_trip_stats)
         {
-            gfx->printf("%.1f km/h  ", metrics.avg_speed_kph);
+            gfx->printf("%.1f km/h  ", metrics.avg_speed_mps * 3.6f);
         }
         else
         {
@@ -100,16 +100,16 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bo
     }
 
     if (force_redraw || metrics.has_speed != last_speed_available ||
-        (metrics.has_speed && abs(last_max - metrics.max_speed_kph) >= 0.05f))
+        (metrics.has_speed && abs(last_max - metrics.max_speed_mps * 3.6f) >= 0.05f))
     {
         last_speed_available = metrics.has_speed;
-        last_max = metrics.max_speed_kph;
+        last_max = metrics.max_speed_mps * 3.6f;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
         gfx->setCursor(45, 87);
         if (metrics.has_speed)
         {
-            gfx->printf("%.1f km/h  ", metrics.max_speed_kph);
+            gfx->printf("%.1f km/h  ", metrics.max_speed_mps * 3.6f);
         }
         else
         {

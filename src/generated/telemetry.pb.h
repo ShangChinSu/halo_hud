@@ -29,7 +29,7 @@ typedef struct _bike_hud_NavigationPlan {
     uint32_t remaining_waypoints;
 } bike_hud_NavigationPlan;
 
-typedef struct _bike_hud_GnssFix {
+typedef struct _bike_hud_GnssStatus {
     double lat_deg;
     double lon_deg;
     float alt_msl_m;
@@ -41,7 +41,7 @@ typedef struct _bike_hud_GnssFix {
     float heading_deg;
     bool has_speed_mps;
     float speed_mps;
-} bike_hud_GnssFix;
+} bike_hud_GnssStatus;
 
 typedef struct _bike_hud_ImuSample {
     float ax_mps2;
@@ -70,7 +70,7 @@ typedef struct _bike_hud_TelemetryEnvelope {
     union {
         bike_hud_Kinematics motion;
         bike_hud_Attitude attitude;
-        bike_hud_GnssFix gnss;
+        bike_hud_GnssStatus gnss;
         bike_hud_ImuSample imu;
         bike_hud_TripStats trip;
         bike_hud_BikeSensors bike;
@@ -89,7 +89,7 @@ extern "C" {
 #define bike_hud_Kinematics_init_default         {0, 0, 0}
 #define bike_hud_Attitude_init_default           {0, 0, 0, 0}
 #define bike_hud_NavigationPlan_init_default     {0, 0}
-#define bike_hud_GnssFix_init_default            {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
+#define bike_hud_GnssStatus_init_default         {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_default          {0, 0, 0}
 #define bike_hud_BikeSensors_init_default        {0, 0}
@@ -97,7 +97,7 @@ extern "C" {
 #define bike_hud_Kinematics_init_zero            {0, 0, 0}
 #define bike_hud_Attitude_init_zero              {0, 0, 0, 0}
 #define bike_hud_NavigationPlan_init_zero        {0, 0}
-#define bike_hud_GnssFix_init_zero               {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
+#define bike_hud_GnssStatus_init_zero            {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_zero             {0, 0, 0}
 #define bike_hud_BikeSensors_init_zero           {0, 0}
@@ -112,14 +112,14 @@ extern "C" {
 #define bike_hud_Attitude_qz_tag                 4
 #define bike_hud_NavigationPlan_distance_to_go_m_tag 1
 #define bike_hud_NavigationPlan_remaining_waypoints_tag 2
-#define bike_hud_GnssFix_lat_deg_tag             1
-#define bike_hud_GnssFix_lon_deg_tag             2
-#define bike_hud_GnssFix_alt_msl_m_tag           3
-#define bike_hud_GnssFix_sat_count_tag           4
-#define bike_hud_GnssFix_fix_type_tag            5
-#define bike_hud_GnssFix_hdop_tag                6
-#define bike_hud_GnssFix_heading_deg_tag         7
-#define bike_hud_GnssFix_speed_mps_tag           8
+#define bike_hud_GnssStatus_lat_deg_tag          1
+#define bike_hud_GnssStatus_lon_deg_tag          2
+#define bike_hud_GnssStatus_alt_msl_m_tag        3
+#define bike_hud_GnssStatus_sat_count_tag        4
+#define bike_hud_GnssStatus_fix_type_tag         5
+#define bike_hud_GnssStatus_hdop_tag             6
+#define bike_hud_GnssStatus_heading_deg_tag      7
+#define bike_hud_GnssStatus_speed_mps_tag        8
 #define bike_hud_ImuSample_ax_mps2_tag           1
 #define bike_hud_ImuSample_ay_mps2_tag           2
 #define bike_hud_ImuSample_az_mps2_tag           3
@@ -156,7 +156,7 @@ X(a, STATIC,   SINGULAR, UINT32,   timestamp_ms,     10)
 #define bike_hud_TelemetryEnvelope_DEFAULT NULL
 #define bike_hud_TelemetryEnvelope_payload_motion_MSGTYPE bike_hud_Kinematics
 #define bike_hud_TelemetryEnvelope_payload_attitude_MSGTYPE bike_hud_Attitude
-#define bike_hud_TelemetryEnvelope_payload_gnss_MSGTYPE bike_hud_GnssFix
+#define bike_hud_TelemetryEnvelope_payload_gnss_MSGTYPE bike_hud_GnssStatus
 #define bike_hud_TelemetryEnvelope_payload_imu_MSGTYPE bike_hud_ImuSample
 #define bike_hud_TelemetryEnvelope_payload_trip_MSGTYPE bike_hud_TripStats
 #define bike_hud_TelemetryEnvelope_payload_bike_MSGTYPE bike_hud_BikeSensors
@@ -183,7 +183,7 @@ X(a, STATIC,   SINGULAR, UINT32,   remaining_waypoints,   2)
 #define bike_hud_NavigationPlan_CALLBACK NULL
 #define bike_hud_NavigationPlan_DEFAULT NULL
 
-#define bike_hud_GnssFix_FIELDLIST(X, a) \
+#define bike_hud_GnssStatus_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, DOUBLE,   lat_deg,           1) \
 X(a, STATIC,   SINGULAR, DOUBLE,   lon_deg,           2) \
 X(a, STATIC,   SINGULAR, FLOAT,    alt_msl_m,         3) \
@@ -192,8 +192,8 @@ X(a, STATIC,   SINGULAR, UINT32,   fix_type,          5) \
 X(a, STATIC,   OPTIONAL, FLOAT,    hdop,              6) \
 X(a, STATIC,   OPTIONAL, FLOAT,    heading_deg,       7) \
 X(a, STATIC,   OPTIONAL, FLOAT,    speed_mps,         8)
-#define bike_hud_GnssFix_CALLBACK NULL
-#define bike_hud_GnssFix_DEFAULT NULL
+#define bike_hud_GnssStatus_CALLBACK NULL
+#define bike_hud_GnssStatus_DEFAULT NULL
 
 #define bike_hud_ImuSample_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, FLOAT,    ax_mps2,           1) \
@@ -224,7 +224,7 @@ extern const pb_msgdesc_t bike_hud_TelemetryEnvelope_msg;
 extern const pb_msgdesc_t bike_hud_Kinematics_msg;
 extern const pb_msgdesc_t bike_hud_Attitude_msg;
 extern const pb_msgdesc_t bike_hud_NavigationPlan_msg;
-extern const pb_msgdesc_t bike_hud_GnssFix_msg;
+extern const pb_msgdesc_t bike_hud_GnssStatus_msg;
 extern const pb_msgdesc_t bike_hud_ImuSample_msg;
 extern const pb_msgdesc_t bike_hud_TripStats_msg;
 extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
@@ -234,7 +234,7 @@ extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
 #define bike_hud_Kinematics_fields &bike_hud_Kinematics_msg
 #define bike_hud_Attitude_fields &bike_hud_Attitude_msg
 #define bike_hud_NavigationPlan_fields &bike_hud_NavigationPlan_msg
-#define bike_hud_GnssFix_fields &bike_hud_GnssFix_msg
+#define bike_hud_GnssStatus_fields &bike_hud_GnssStatus_msg
 #define bike_hud_ImuSample_fields &bike_hud_ImuSample_msg
 #define bike_hud_TripStats_fields &bike_hud_TripStats_msg
 #define bike_hud_BikeSensors_fields &bike_hud_BikeSensors_msg
@@ -243,7 +243,7 @@ extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
 #define BIKE_HUD_TELEMETRY_PB_H_MAX_SIZE         bike_hud_TelemetryEnvelope_size
 #define bike_hud_Attitude_size                   20
 #define bike_hud_BikeSensors_size                7
-#define bike_hud_GnssFix_size                    50
+#define bike_hud_GnssStatus_size                 50
 #define bike_hud_ImuSample_size                  40
 #define bike_hud_Kinematics_size                 15
 #define bike_hud_NavigationPlan_size             11

@@ -8,14 +8,17 @@ void GnssStatusScreen::onEnter(Arduino_GFX* gfx)
 void GnssStatusScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
     GnssStatusData data;
-    data.lat_deg = metrics.gnss_lat_deg;
-    data.lon_deg = metrics.gnss_lon_deg;
-    data.alt_m = metrics.gnss_alt_m;
-    data.hdop = metrics.gnss_hdop;
-    data.speed_kph = metrics.speed_kph;
-    data.heading_deg = metrics.heading_deg;
-    data.satellites = metrics.gnss_satellites;
-    data.fix_type = metrics.gnss_fix_type;
+    data.lat_deg = metrics.gnss.lat_deg;
+    data.lon_deg = metrics.gnss.lon_deg;
+    data.alt_m = metrics.gnss.alt_m;
+    data.hdop = metrics.gnss.hdop;
+    data.has_hdop = metrics.gnss.has_hdop;
+    data.speed_mps = metrics.gnss.speed_mps;
+    data.heading_deg = metrics.gnss.heading_deg;
+    data.has_speed = metrics.gnss.has_speed;
+    data.has_heading = metrics.gnss.has_heading;
+    data.satellites = metrics.gnss.satellites;
+    data.fix_type = metrics.gnss.fix_type;
     lvgl_gnss_status::update(data);
 }
 

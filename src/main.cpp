@@ -195,7 +195,7 @@ void loop()
 	LegacyBikeState hil_state;
 	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
 	{
-		vehicle_metrics.speed_kph = hil_state.speed_kmh;
+		vehicle_metrics.speed_mps = hil_state.speed_kmh / 3.6f;
 	}
 	LegacyImuState hil_imu;
 	if (serial_hil_receiver.getLatestImu(hil_imu))
@@ -209,13 +209,11 @@ void loop()
 		const float qx = telemetry.attitude.qx;
 		const float qy = telemetry.attitude.qy;
 		const float qz = telemetry.attitude.qz;
-		vehicle_metrics.roll_deg = atan2f(2.0f * (qw * qx + qy * qz),
-									   1.0f - 2.0f * (qx * qx + qy * qy)) * 180.0f / PI;
+		vehicle_metrics.roll_deg = atan2f(2.0f * (qw * qx + qy * qz), 1.0f - 2.0f * (qx * qx + qy * qy)) * 180.0f / PI;
 		float pitch_sin = 2.0f * (qw * qy - qz * qx);
 		pitch_sin = fmaxf(-1.0f, fminf(1.0f, pitch_sin));
 		vehicle_metrics.pitch_deg = asinf(pitch_sin) * 180.0f / PI;
-		vehicle_metrics.heading_deg = atan2f(2.0f * (qw * qz + qx * qy),
-										  1.0f - 2.0f * (qy * qy + qz * qz)) * 180.0f / PI;
+		vehicle_metrics.heading_deg = atan2f(2.0f * (qw * qz + qx * qy), 1.0f - 2.0f * (qy * qy + qz * qz)) * 180.0f / PI;
 		if (vehicle_metrics.heading_deg < 0.0f)
 		{
 			vehicle_metrics.heading_deg += 360.0f;
@@ -224,42 +222,39 @@ void loop()
 	if (telemetry.motion.seq > 0)
 	{
 		vehicle_metrics.speed_mps = telemetry.motion.speed_mps;
-		vehicle_metrics.speed_kph = telemetry.motion.speed_mps * 3.6f;
 		vehicle_metrics.altitude_m = telemetry.motion.alt_rel_m;
 		vehicle_metrics.has_speed = true;
-		if (vehicle_metrics.speed_kph > vehicle_metrics.max_speed_kph)
+		if (vehicle_metrics.speed_mps > vehicle_metrics.max_speed_mps)
 		{
-			vehicle_metrics.max_speed_kph = vehicle_metrics.speed_kph;
+			vehicle_metrics.max_speed_mps = vehicle_metrics.speed_mps;
 		}
 	}
 	if (telemetry.gnss.seq > 0)
 	{
-		vehicle_metrics.gnss_lat_deg = telemetry.gnss.lat_deg;
-		vehicle_metrics.gnss_lon_deg = telemetry.gnss.lon_deg;
-		vehicle_metrics.gnss_alt_m = telemetry.gnss.alt_msl_m;
-		vehicle_metrics.gnss_satellites = telemetry.gnss.sat_count;
-		vehicle_metrics.gnss_fix_type = telemetry.gnss.fix_type;
+		vehicle_metrics.gnss.lat_deg = telemetry.gnss.lat_deg;
+		vehicle_metrics.gnss.lon_deg = telemetry.gnss.lon_deg;
+		vehicle_metrics.gnss.alt_m = telemetry.gnss.alt_msl_m;
+		vehicle_metrics.gnss.satellites = telemetry.gnss.sat_count;
+		vehicle_metrics.gnss.fix_type = telemetry.gnss.fix_type;
 		if (telemetry.gnss.has_hdop)
 		{
-			vehicle_metrics.gnss_hdop = telemetry.gnss.hdop;
+			vehicle_metrics.gnss.hdop = telemetry.gnss.hdop;
+			vehicle_metrics.gnss.has_hdop = true;
 		}
 		if (telemetry.gnss.has_heading_deg)
 		{
-			vehicle_metrics.heading_deg = telemetry.gnss.heading_deg;
+			vehicle_metrics.gnss.heading_deg = telemetry.gnss.heading_deg;
+			vehicle_metrics.gnss.has_heading = true;
 		}
-		if (telemetry.motion.seq == 0 && telemetry.gnss.has_speed_mps)
+		if (telemetry.gnss.has_speed_mps)
 		{
-			vehicle_metrics.speed_kph = telemetry.gnss.speed_mps * 3.6f;
-			vehicle_metrics.has_speed = true;
-			if (vehicle_metrics.speed_kph > vehicle_metrics.max_speed_kph)
-			{
-				vehicle_metrics.max_speed_kph = vehicle_metrics.speed_kph;
-			}
+			vehicle_metrics.gnss.speed_mps = telemetry.gnss.speed_mps;
+			vehicle_metrics.gnss.has_speed = true;
 		}
 	}
 	if (telemetry.trip.seq > 0)
 	{
-		vehicle_metrics.avg_speed_kph = telemetry.trip.avg_speed_mps * 3.6f;
+		vehicle_metrics.avg_speed_mps = telemetry.trip.avg_speed_mps;
 		vehicle_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
 		vehicle_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
 		vehicle_metrics.has_trip_stats = true;
@@ -331,7 +326,7 @@ void loop()
 			// Gentle speed oscillation between 23.0 and 27.5 km/h for visual feedback
 			static float phase = 0.0f;
 			phase += 0.1f;
-			vehicle_metrics.speed_kph = 25.0f + 2.5f * sinf(phase);
+			vehicle_metrics.speed_mps = (25.0f + 2.5f * sinf(phase)) / 3.6f;
 		}
 #endif
 	}

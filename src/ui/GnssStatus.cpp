@@ -197,7 +197,7 @@ void update(const GnssStatusData& data)
     if (!screen) return;
 
     char text[48];
-    update_compass(data.heading_deg);
+    update_compass(data.has_heading ? data.heading_deg : 0.0f);
     lv_label_set_text(fix_label, fix_text(data.fix_type));
     uint32_t state_color = fix_color(data.fix_type);
     lv_obj_set_style_text_color(fix_label, lv_color_hex(state_color), 0);
@@ -213,9 +213,19 @@ void update(const GnssStatusData& data)
     snprintf(text, sizeof(text), "ALT %.1f m", data.alt_m);
     lv_label_set_text(alt_value, text);
 
-    snprintf(text, sizeof(text), "HDOP %.2f", data.hdop);
+    if (data.has_hdop)
+        snprintf(text, sizeof(text), "HDOP %.2f", data.hdop);
+    else
+        snprintf(text, sizeof(text), "HDOP --");
     lv_label_set_text(hdop_label, text);
-    snprintf(text, sizeof(text), "SPEED %.1f km/h", data.speed_kph);
+    if (data.has_speed)
+    {
+        snprintf(text, sizeof(text), "SPEED %.1f km/h", data.speed_mps * 3.6f);
+    }
+    else
+    {
+        snprintf(text, sizeof(text), "SPEED --");
+    }
     lv_label_set_text(speed_label, text);
 }
 

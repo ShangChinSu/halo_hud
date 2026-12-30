@@ -8,8 +8,11 @@ struct GnssStatusData
     double lon_deg = 139.754000;
     float alt_m = 24.5f;
     float hdop = 0.85f;
-    float speed_kph = 0.0f;
+    float speed_mps = 0.0f;
     float heading_deg = 0.0f;
+    bool has_hdop = false;
+    bool has_speed = false;
+    bool has_heading = false;
     uint32_t satellites = 14;
     uint32_t fix_type = 3;
 };

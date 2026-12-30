@@ -18,7 +18,7 @@ PB_BIND(bike_hud_Attitude, bike_hud_Attitude, AUTO)
 PB_BIND(bike_hud_NavigationPlan, bike_hud_NavigationPlan, AUTO)
 
 
-PB_BIND(bike_hud_GnssFix, bike_hud_GnssFix, AUTO)
+PB_BIND(bike_hud_GnssStatus, bike_hud_GnssStatus, AUTO)
 
 
 PB_BIND(bike_hud_ImuSample, bike_hud_ImuSample, AUTO)
@@ -38,3 +38,4 @@ PB_BIND(bike_hud_BikeSensors, bike_hud_BikeSensors, AUTO)
  */
 PB_STATIC_ASSERT(sizeof(double) == 8, DOUBLE_MUST_BE_8_BYTES)
 #endif
+
