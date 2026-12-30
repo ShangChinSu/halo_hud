@@ -191,19 +191,9 @@ void loop()
 		lv_timer_handler();
 	}
 	serial_hil_receiver.update();
-	bool hil_active = serial_hil_receiver.hasReceivedPacket();
-	LegacyBikeState hil_state;
-	if (hil_active && serial_hil_receiver.getLatestState(hil_state))
-	{
-		vehicle_metrics.speed_mps = hil_state.speed_kmh / 3.6f;
-	}
-	LegacyImuState hil_imu;
-	if (serial_hil_receiver.getLatestImu(hil_imu))
-	{
-		(void)hil_imu;
-	}
+	bool hil_active = serial_hil_receiver.hasReceivedPacket() && !serial_hil_receiver.isTimedOut();
 	const TelemetryState &telemetry = serial_hil_receiver.getTelemetryState();
-	if (telemetry.attitude.seq > 0)
+	if (hil_active && telemetry.attitude.seq > 0)
 	{
 		const float qw = telemetry.attitude.qw;
 		const float qx = telemetry.attitude.qx;
@@ -219,7 +209,7 @@ void loop()
 			vehicle_metrics.heading_deg += 360.0f;
 		}
 	}
-	if (telemetry.motion.seq > 0)
+	if (hil_active && telemetry.motion.seq > 0)
 	{
 		vehicle_metrics.speed_mps = telemetry.motion.speed_mps;
 		vehicle_metrics.altitude_m = telemetry.motion.alt_rel_m;
@@ -229,7 +219,7 @@ void loop()
 			vehicle_metrics.max_speed_mps = vehicle_metrics.speed_mps;
 		}
 	}
-	if (telemetry.gnss.seq > 0)
+	if (hil_active && telemetry.gnss.seq > 0)
 	{
 		vehicle_metrics.gnss.lat_deg = telemetry.gnss.lat_deg;
 		vehicle_metrics.gnss.lon_deg = telemetry.gnss.lon_deg;
@@ -252,19 +242,19 @@ void loop()
 			vehicle_metrics.gnss.has_speed = true;
 		}
 	}
-	if (telemetry.trip.seq > 0)
+	if (hil_active && telemetry.trip.seq > 0)
 	{
 		vehicle_metrics.avg_speed_mps = telemetry.trip.avg_speed_mps;
 		vehicle_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
 		vehicle_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
 		vehicle_metrics.has_trip_stats = true;
 	}
-	if (telemetry.bike.seq > 0)
+	if (hil_active && telemetry.bike.seq > 0)
 	{
 		vehicle_metrics.cadence_rpm = static_cast<uint16_t>(telemetry.bike.cadence_rpm);
 		vehicle_metrics.has_cadence = true;
 	}
-	if (telemetry.navigation.seq > 0)
+	if (hil_active && telemetry.navigation.seq > 0)
 	{
 		vehicle_metrics.distance_to_target_m = telemetry.navigation.distance_to_go_m;
 		vehicle_metrics.remaining_waypoints = telemetry.navigation.remaining_waypoints;
