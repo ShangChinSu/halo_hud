@@ -4,6 +4,7 @@
 
 #include <lvgl.h>
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 #include <esp_heap_caps.h>
 
@@ -19,14 +20,21 @@ lv_obj_t* dashboard_screen = nullptr;
 lv_obj_t* base_image = nullptr;
 lv_obj_t* mask_obj = nullptr;
 lv_obj_t* arc = nullptr;
-lv_obj_t* speed_label = nullptr;
+lv_obj_t* speed_digits[5] = {};
 lv_obj_t* unit_label = nullptr;
+lv_obj_t* fix_label = nullptr;
 lv_obj_t* avg_label = nullptr;
 lv_obj_t* time_label = nullptr;
+lv_obj_t* target_prefix_label = nullptr;
+lv_obj_t* target_digits[4] = {};
+lv_obj_t* target_unit_label = nullptr;
+lv_obj_t* wp_prefix_label = nullptr;
+lv_obj_t* wp_digits[2] = {};
 
 SpeedUiConfig ui_config;
 bool initialized = false;
 float last_speed = NAN;
+uint32_t last_fix_type = UINT32_MAX;
 int16_t mask_rendered_height = -1;
 DashboardMode dashboard_mode =
 #if HALO_HUD_MODE == HALO_MODE_DRONE
@@ -71,6 +79,22 @@ lv_color_t lerp_rgb(uint8_t r0, uint8_t g0, uint8_t b0,
     return lv_color_make((uint8_t)(r0 + (r1 - r0) * t),
                          (uint8_t)(g0 + (g1 - g0) * t),
                          (uint8_t)(b0 + (b1 - b0) * t));
+}
+
+const char* fix_text(uint32_t fix_type)
+{
+    if (fix_type >= 3) return "3D FIX";
+    if (fix_type == 2) return "2D FIX";
+    if (fix_type == 1) return "FIX";
+    return "NO FIX";
+}
+
+lv_color_t fix_color(uint32_t fix_type)
+{
+    if (fix_type >= 3) return lv_color_hex(0x20FF7A);
+    if (fix_type == 2) return lv_color_hex(0x55AAFF);
+    if (fix_type == 1) return lv_color_hex(0xFFB020);
+    return lv_color_hex(0xFF5555);
 }
 }
 
@@ -133,26 +157,113 @@ void init(Arduino_GFX* gfx)
     lv_obj_set_style_arc_width(arc, 8, LV_PART_INDICATOR);
     lv_obj_set_style_arc_color(arc, lv_color_hex(0x334455), LV_PART_MAIN);
 
-    speed_label = lv_label_create(dashboard_screen);
-    lv_obj_set_style_text_font(speed_label, &lv_font_montserrat_48, 0);
-    lv_obj_set_style_text_color(speed_label, lv_color_white(), 0);
-    lv_obj_align(speed_label, LV_ALIGN_CENTER, 0, -20);
+    fix_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(fix_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_width(fix_label, 96);
+    lv_obj_set_style_text_align(fix_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_pad_ver(fix_label, 3, 0);
+    lv_obj_set_style_shadow_width(fix_label, 0, 0);
+    lv_obj_set_style_border_width(fix_label, 2, 0);
+    lv_obj_set_style_radius(fix_label, 6, 0);
+    lv_obj_set_style_text_color(fix_label, lv_color_hex(0x20FF7A), 0);
+    lv_obj_set_style_border_color(fix_label, lv_color_hex(0x20FF7A), 0);
+    lv_obj_set_style_bg_color(fix_label, lv_color_hex(0x20FF7A), 0);
+    lv_obj_set_style_bg_opa(fix_label, LV_OPA_20, 0);
+    lv_obj_align(fix_label, LV_ALIGN_TOP_MID, 0, 32);
+    lv_label_set_text(fix_label, "NO FIX");
+
+    for (lv_coord_t i = 0; i < 5; i++)
+    {
+        speed_digits[i] = lv_label_create(dashboard_screen);
+        lv_obj_set_style_text_font(speed_digits[i], &lv_font_montserrat_48, 0);
+        lv_obj_set_style_text_color(speed_digits[i], lv_color_white(), 0);
+        lv_obj_set_width(speed_digits[i], 36);
+        lv_obj_set_height(speed_digits[i], 58);
+        lv_obj_set_style_text_align(speed_digits[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_all(speed_digits[i], 0, 0);
+        lv_obj_set_style_shadow_width(speed_digits[i], 0, 0);
+        lv_label_set_long_mode(speed_digits[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_pos(speed_digits[i], 30 + i * 36, 92);
+        lv_label_set_text(speed_digits[i], "");
+    }
 
     unit_label = lv_label_create(dashboard_screen);
     lv_obj_set_style_text_font(unit_label, &lv_font_montserrat_20, 0);
     lv_obj_set_style_text_color(unit_label, lv_color_white(), 0);
+    lv_obj_set_style_text_letter_space(unit_label, 2, 0);
     lv_label_set_text(unit_label, "KM/H");
-    lv_obj_align(unit_label, LV_ALIGN_CENTER, 0, 32);
+    lv_obj_align(unit_label, LV_ALIGN_CENTER, 0, 34);
 
     avg_label = lv_label_create(dashboard_screen);
     lv_obj_set_style_text_font(avg_label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(avg_label, lv_color_white(), 0);
-    lv_obj_align(avg_label, LV_ALIGN_BOTTOM_MID, 0, -32);
+    lv_obj_set_width(avg_label, 210);
+    lv_obj_set_style_text_align(avg_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(avg_label, LV_ALIGN_BOTTOM_MID, 0, -38);
 
     time_label = lv_label_create(dashboard_screen);
     lv_obj_set_style_text_font(time_label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(time_label, lv_color_white(), 0);
-    lv_obj_align(time_label, LV_ALIGN_BOTTOM_MID, 0, -14);
+    lv_obj_set_width(time_label, 210);
+    lv_obj_set_style_text_align(time_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(time_label, LV_ALIGN_BOTTOM_MID, 0, -18);
+
+    target_prefix_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(target_prefix_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(target_prefix_label, lv_color_white(), 0);
+    lv_obj_set_size(target_prefix_label, 64, 18);
+    lv_obj_set_style_text_align(target_prefix_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_pad_all(target_prefix_label, 0, 0);
+    lv_obj_set_style_shadow_width(target_prefix_label, 0, 0);
+    lv_label_set_long_mode(target_prefix_label, LV_LABEL_LONG_CLIP);
+    lv_obj_set_pos(target_prefix_label, 64, 184);
+    lv_label_set_text(target_prefix_label, "TARGET");
+
+    for (lv_coord_t i = 0; i < 4; i++)
+    {
+        target_digits[i] = lv_label_create(dashboard_screen);
+        lv_obj_set_style_text_font(target_digits[i], &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(target_digits[i], lv_color_white(), 0);
+        lv_obj_set_size(target_digits[i], 10, 18);
+        lv_obj_set_style_text_align(target_digits[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_all(target_digits[i], 0, 0);
+        lv_obj_set_style_shadow_width(target_digits[i], 0, 0);
+        lv_label_set_long_mode(target_digits[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_pos(target_digits[i], 128 + i * 10, 184);
+    }
+
+    target_unit_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(target_unit_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(target_unit_label, lv_color_white(), 0);
+    lv_obj_set_width(target_unit_label, 24);
+    lv_obj_set_style_text_align(target_unit_label, LV_TEXT_ALIGN_LEFT, 0);
+    lv_obj_set_style_pad_all(target_unit_label, 0, 0);
+    lv_obj_set_style_shadow_width(target_unit_label, 0, 0);
+    lv_obj_set_pos(target_unit_label, 170, 184);
+
+    wp_prefix_label = lv_label_create(dashboard_screen);
+    lv_obj_set_style_text_font(wp_prefix_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(wp_prefix_label, lv_color_white(), 0);
+    lv_obj_set_size(wp_prefix_label, 32, 18);
+    lv_obj_set_style_text_align(wp_prefix_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_pad_all(wp_prefix_label, 0, 0);
+    lv_obj_set_style_shadow_width(wp_prefix_label, 0, 0);
+    lv_label_set_long_mode(wp_prefix_label, LV_LABEL_LONG_CLIP);
+    lv_obj_set_pos(wp_prefix_label, 94, 204);
+    lv_label_set_text(wp_prefix_label, "WP");
+
+    for (lv_coord_t i = 0; i < 2; i++)
+    {
+        wp_digits[i] = lv_label_create(dashboard_screen);
+        lv_obj_set_style_text_font(wp_digits[i], &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(wp_digits[i], lv_color_white(), 0);
+        lv_obj_set_size(wp_digits[i], 10, 18);
+        lv_obj_set_style_text_align(wp_digits[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_all(wp_digits[i], 0, 0);
+        lv_obj_set_style_shadow_width(wp_digits[i], 0, 0);
+        lv_label_set_long_mode(wp_digits[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_pos(wp_digits[i], 126 + i * 10, 204);
+    }
 
     lvgl_attitude_indicator::init();
     lv_scr_load(dashboard_screen);
@@ -190,6 +301,17 @@ void update(const VehicleMetrics& metrics)
 {
     if (!initialized) return;
 
+    if (last_fix_type != metrics.gnss.fix_type)
+    {
+        lv_label_set_text(fix_label, fix_text(metrics.gnss.fix_type));
+        lv_color_t state_color = fix_color(metrics.gnss.fix_type);
+        lv_obj_set_style_text_color(fix_label, state_color, 0);
+        lv_obj_set_style_border_color(fix_label, state_color, 0);
+        lv_obj_set_style_bg_color(fix_label, state_color, 0);
+        lv_obj_set_style_bg_opa(fix_label, LV_OPA_20, 0);
+        last_fix_type = metrics.gnss.fix_type;
+    }
+
     float speed = fmaxf(0.0f, metrics.speed_mps * 3.6f);
     float arc_max = ui_config.arc_max_speed > 0.0f ? ui_config.arc_max_speed : 1.0f;
     float reveal = constrain(speed / arc_max, 0.0f, 1.0f);
@@ -204,8 +326,23 @@ void update(const VehicleMetrics& metrics)
     if (isnan(last_speed) || fabsf(speed - last_speed) >= 0.05f)
     {
         char speed_text[16];
-        snprintf(speed_text, sizeof(speed_text), "%.1f", speed);
-        lv_label_set_text(speed_label, speed_text);
+        snprintf(speed_text, sizeof(speed_text), "%04.1f", speed);
+        lv_coord_t char_count = (lv_coord_t)strlen(speed_text);
+        lv_coord_t group_start_x = 120 - (char_count * 36) / 2;
+        for (lv_coord_t i = 0; i < 5; i++)
+        {
+            if (i < char_count)
+            {
+                char digit[2] = {speed_text[i], '\0'};
+                lv_obj_set_pos(speed_digits[i], group_start_x + i * 36, 92);
+                lv_label_set_text(speed_digits[i], digit);
+            }
+            else
+            {
+                lv_obj_set_pos(speed_digits[i], 0, 240);
+                lv_label_set_text(speed_digits[i], "");
+            }
+        }
         last_speed = speed;
     }
 
@@ -215,32 +352,68 @@ void update(const VehicleMetrics& metrics)
     {
         snprintf(primary_text, sizeof(primary_text), "AVG %.1f", metrics.avg_speed_mps * 3.6f);
         snprintf(secondary_text, sizeof(secondary_text), "DIST %.2f km", metrics.trip_distance_km);
+        lv_obj_clear_flag(avg_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(time_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(target_prefix_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(target_unit_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(wp_prefix_label, LV_OBJ_FLAG_HIDDEN);
+        for (lv_coord_t i = 0; i < 4; i++)
+            lv_obj_add_flag(target_digits[i], LV_OBJ_FLAG_HIDDEN);
+        for (lv_coord_t i = 0; i < 2; i++)
+            lv_obj_add_flag(wp_digits[i], LV_OBJ_FLAG_HIDDEN);
     }
     else
     {
+        lv_obj_add_flag(avg_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(time_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(target_prefix_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(target_unit_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(wp_prefix_label, LV_OBJ_FLAG_HIDDEN);
+
+        char target_text[5] = "----";
         if (!metrics.has_navigation)
         {
-            snprintf(primary_text, sizeof(primary_text), "TARGET --");
+            snprintf(target_text, sizeof(target_text), "----");
+            lv_label_set_text(target_unit_label, "--");
         }
         else if (metrics.distance_to_target_m >= 1000.0f)
         {
-            snprintf(primary_text, sizeof(primary_text), "TARGET %.2f km",
-                     metrics.distance_to_target_m / 1000.0f);
+            float target_km = metrics.distance_to_target_m / 1000.0f;
+            if (target_km > 999.9f) target_km = 999.9f;
+            snprintf(target_text, sizeof(target_text), "%04.1f", target_km);
+            lv_label_set_text(target_unit_label, "km");
         }
         else
         {
-            snprintf(primary_text, sizeof(primary_text), "TARGET %.0f m",
-                     metrics.distance_to_target_m);
+            int target_m = (int)lroundf(metrics.distance_to_target_m);
+            if (target_m < 0) target_m = 0;
+            if (target_m > 9999) target_m = 9999;
+            snprintf(target_text, sizeof(target_text), "%04d", target_m);
+            lv_label_set_text(target_unit_label, "m");
         }
+        lv_coord_t target_count = (lv_coord_t)strlen(target_text);
+        for (lv_coord_t i = 0; i < 4; i++)
+        {
+            lv_obj_clear_flag(target_digits[i], LV_OBJ_FLAG_HIDDEN);
+            char digit[2] = {i < target_count ? target_text[i] : ' ', '\0'};
+            lv_label_set_text(target_digits[i], digit);
+        }
+
+        char wp_text[3] = "--";
         if (metrics.has_navigation)
         {
-            snprintf(secondary_text, sizeof(secondary_text), "WP %lu",
-                     (unsigned long)metrics.remaining_waypoints);
+            uint32_t waypoints = metrics.remaining_waypoints;
+            if (waypoints > 99) waypoints = 99;
+            snprintf(wp_text, sizeof(wp_text), "%02lu", (unsigned long)waypoints);
         }
-        else
+        for (lv_coord_t i = 0; i < 2; i++)
         {
-            snprintf(secondary_text, sizeof(secondary_text), "WP --");
+            lv_obj_clear_flag(wp_digits[i], LV_OBJ_FLAG_HIDDEN);
+            char digit[2] = {wp_text[i], '\0'};
+            lv_label_set_text(wp_digits[i], digit);
         }
+        snprintf(primary_text, sizeof(primary_text), "");
+        snprintf(secondary_text, sizeof(secondary_text), "");
     }
     lv_label_set_text(avg_label, primary_text);
     lv_label_set_text(time_label, secondary_text);
