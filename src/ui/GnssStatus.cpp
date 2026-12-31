@@ -14,6 +14,14 @@ lv_obj_t* lon_value = nullptr;
 lv_obj_t* alt_value = nullptr;
 lv_obj_t* hdop_label = nullptr;
 lv_obj_t* speed_label = nullptr;
+lv_obj_t* satellite_digits[2] = {};
+lv_obj_t* lat_digits[10] = {};
+lv_obj_t* lon_digits[11] = {};
+lv_obj_t* alt_digits[6] = {};
+lv_obj_t* hdop_digits[5] = {};
+lv_obj_t* speed_digits[5] = {};
+lv_obj_t* alt_unit = nullptr;
+lv_obj_t* speed_unit = nullptr;
 lv_obj_t* ticks[72] = {};
 lv_obj_t* cardinals[4] = {};
 lv_point_t tick_points[72][2];
@@ -46,6 +54,24 @@ lv_obj_t* make_label(lv_coord_t x, lv_coord_t y, const lv_font_t* font,
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
     lv_obj_set_style_shadow_width(label, 0, 0);
     return label;
+}
+
+lv_obj_t* make_digit(lv_coord_t x, lv_coord_t y, const lv_font_t* font,
+                     uint32_t color)
+{
+    lv_obj_t* digit = lv_label_create(screen);
+    lv_obj_set_pos(digit, x, y);
+    lv_obj_set_width(digit, 12);
+    lv_obj_set_style_text_align(digit, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(digit, font, 0);
+    lv_obj_set_style_text_color(digit, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(digit, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(digit, 0, 0);
+    lv_obj_set_style_pad_all(digit, 0, 0);
+    lv_obj_set_style_shadow_width(digit, 0, 0);
+    lv_label_set_long_mode(digit, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(digit, "0");
+    return digit;
 }
 
 lv_obj_t* make_arc(lv_coord_t size)
@@ -119,14 +145,53 @@ void create_screen()
     lv_obj_set_style_radius(fix_label, 6, 0);
     lv_obj_set_style_pad_ver(fix_label, 3, 0);
 
-    satellites_label = make_label(0, 74, &lv_font_montserrat_20, 0xBFC9C4, LV_TEXT_ALIGN_CENTER);
+    satellites_label = make_label(84, 74, &lv_font_montserrat_20, 0xBFC9C4, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(satellites_label, 38);
+    lv_label_set_long_mode(satellites_label, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(satellites_label, "SAT");
+    for (int i = 0; i < 2; i++)
+        satellite_digits[i] = make_digit(126 + i * 12, 74, &lv_font_montserrat_20, 0xBFC9C4);
 
-    lat_value = make_label(0, 102, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_CENTER);
-    lon_value = make_label(0, 127, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_CENTER);
-    alt_value = make_label(0, 152, &lv_font_montserrat_16, 0x20FF7A, LV_TEXT_ALIGN_CENTER);
+    lat_value = make_label(35, 102, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(lat_value, 40);
+    lv_label_set_long_mode(lat_value, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(lat_value, "LAT");
+    for (int i = 0; i < 10; i++)
+        lat_digits[i] = make_digit(79 + i * 12, 102, &lv_font_montserrat_16, 0xFFFFFF);
 
-    hdop_label = make_label(0, 178, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_CENTER);
-    speed_label = make_label(0, 198, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_CENTER);
+    lon_value = make_label(29, 127, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(lon_value, 40);
+    lv_label_set_long_mode(lon_value, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(lon_value, "LON");
+    for (int i = 0; i < 11; i++)
+        lon_digits[i] = make_digit(73 + i * 12, 127, &lv_font_montserrat_16, 0xFFFFFF);
+
+    alt_value = make_label(38, 152, &lv_font_montserrat_16, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(alt_value, 40);
+    lv_label_set_long_mode(alt_value, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(alt_value, "ALT");
+    for (int i = 0; i < 6; i++)
+        alt_digits[i] = make_digit(94 + i * 12, 152, &lv_font_montserrat_16, 0xD4D8DF);
+    alt_unit = make_label(170, 152, &lv_font_montserrat_16, 0xD4D8DF, LV_TEXT_ALIGN_LEFT);
+    lv_obj_set_width(alt_unit, 30);
+    lv_label_set_text(alt_unit, "m");
+
+    hdop_label = make_label(59, 178, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(hdop_label, 54);
+    lv_label_set_long_mode(hdop_label, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(hdop_label, "HDOP");
+    for (int i = 0; i < 5; i++)
+        hdop_digits[i] = make_digit(117 + i * 12, 178, &lv_font_montserrat_14, 0xD4D8DF);
+
+    speed_label = make_label(24, 198, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    lv_obj_set_width(speed_label, 54);
+    lv_label_set_long_mode(speed_label, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(speed_label, "SPD");
+    for (int i = 0; i < 5; i++)
+        speed_digits[i] = make_digit(84 + i * 12, 198, &lv_font_montserrat_14, 0xD4D8DF);
+    speed_unit = make_label(146, 198, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_LEFT);
+    lv_obj_set_width(speed_unit, 60);
+    lv_label_set_text(speed_unit, "km/h");
 
     initialized = true;
 }
@@ -183,6 +248,32 @@ uint32_t fix_color(uint32_t fix_type)
     if (fix_type == 1) return ui_config.fix_color;
     return ui_config.no_fix_color;
 }
+
+double fixed_latitude(double value)
+{
+    if (!isfinite(value)) return 0.0;
+    if (value > 90.0) return 90.0;
+    if (value < -90.0) return -90.0;
+    return value;
+}
+
+double fixed_longitude(double value)
+{
+    if (!isfinite(value)) return 0.0;
+    if (value > 180.0) return 180.0;
+    if (value < -180.0) return -180.0;
+    return value;
+}
+
+void set_digit_text(lv_obj_t** digits, lv_coord_t count, const char* text)
+{
+    lv_coord_t text_length = (lv_coord_t)strlen(text);
+    for (lv_coord_t i = 0; i < count; i++)
+    {
+        char value[2] = {i < text_length ? text[i] : ' ', '\0'};
+        lv_label_set_text(digits[i], value);
+    }
+}
 }
 
 namespace lvgl_gnss_status
@@ -208,7 +299,6 @@ void update(const GnssStatusData& data)
     if (!screen) init();
     if (!screen) return;
 
-    char text[48];
     update_compass(data.has_heading ? data.heading_deg : 0.0f);
     lv_label_set_text(fix_label, fix_text(data.fix_type));
     uint32_t state_color = fix_color(data.fix_type);
@@ -216,29 +306,47 @@ void update(const GnssStatusData& data)
     lv_obj_set_style_border_color(fix_label, lv_color_hex(state_color), 0);
     lv_obj_set_style_bg_color(fix_label, lv_color_hex(state_color), 0);
     lv_obj_set_style_bg_opa(fix_label, LV_OPA_20, 0);
-    snprintf(text, sizeof(text), "SAT %lu", (unsigned long)data.satellites);
-    lv_label_set_text(satellites_label, text);
-    snprintf(text, sizeof(text), "LAT %.6f", data.lat_deg);
-    lv_label_set_text(lat_value, text);
-    snprintf(text, sizeof(text), "LON %.6f", data.lon_deg);
-    lv_label_set_text(lon_value, text);
-    snprintf(text, sizeof(text), "ALT %.1f m", data.alt_m);
-    lv_label_set_text(alt_value, text);
+    char text[16];
+    uint32_t satellites = data.satellites > 99 ? 99 : data.satellites;
+    snprintf(text, sizeof(text), "%02lu", (unsigned long)satellites);
+    set_digit_text(satellite_digits, 2, text);
+
+    snprintf(text, sizeof(text), "%+09.6f", fixed_latitude(data.lat_deg));
+    set_digit_text(lat_digits, 10, text);
+
+    snprintf(text, sizeof(text), "%+010.6f", fixed_longitude(data.lon_deg));
+    set_digit_text(lon_digits, 11, text);
+
+    float altitude = isfinite(data.alt_m) ? data.alt_m : 0.0f;
+    if (altitude > 9999.9f) altitude = 9999.9f;
+    if (altitude < -999.9f) altitude = -999.9f;
+    snprintf(text, sizeof(text), "%06.1f", altitude);
+    set_digit_text(alt_digits, 6, text);
 
     if (data.has_hdop)
-        snprintf(text, sizeof(text), "HDOP %.2f", data.hdop);
+    {
+        float hdop = isfinite(data.hdop) ? data.hdop : 0.0f;
+        if (hdop < 0.0f) hdop = 0.0f;
+        if (hdop > 99.99f) hdop = 99.99f;
+        snprintf(text, sizeof(text), "%5.2f", hdop);
+        set_digit_text(hdop_digits, 5, text);
+    }
     else
-        snprintf(text, sizeof(text), "HDOP --");
-    lv_label_set_text(hdop_label, text);
+    {
+        set_digit_text(hdop_digits, 5, "--.--");
+    }
     if (data.has_speed)
     {
-        snprintf(text, sizeof(text), "SPEED %.1f km/h", data.speed_mps * 3.6f);
+        float speed = isfinite(data.speed_mps) ? data.speed_mps * 3.6f : 0.0f;
+        if (speed < 0.0f) speed = 0.0f;
+        if (speed > 999.9f) speed = 999.9f;
+        snprintf(text, sizeof(text), "%5.1f", speed);
+        set_digit_text(speed_digits, 5, text);
     }
     else
     {
-        snprintf(text, sizeof(text), "SPEED --");
+        set_digit_text(speed_digits, 5, "---.-");
     }
-    lv_label_set_text(speed_label, text);
 }
 
 GnssStatusUiConfig& config()

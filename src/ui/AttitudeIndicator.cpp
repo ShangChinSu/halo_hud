@@ -17,9 +17,11 @@ lv_obj_t* reticle[5] = {};
 lv_obj_t* ticks[24] = {};
 lv_obj_t* cardinals[4] = {};
 lv_obj_t* alt_label = nullptr;
-lv_obj_t* alt_value = nullptr;
+lv_obj_t* alt_digits[4] = {};
+lv_obj_t* alt_unit = nullptr;
 lv_obj_t* spd_label = nullptr;
-lv_obj_t* spd_value = nullptr;
+lv_obj_t* spd_digits[3] = {};
+lv_obj_t* spd_unit = nullptr;
 
 bool initialized = false;
 bool mock_enabled = false;
@@ -89,6 +91,13 @@ void style_plain_text(lv_obj_t* label, const lv_font_t* font)
     lv_obj_set_style_radius(label, 0, 0);
     lv_obj_set_style_pad_all(label, 0, 0);
     lv_obj_set_style_shadow_width(label, 0, 0);
+}
+
+void style_fixed_text(lv_obj_t* label, const lv_font_t* font, lv_coord_t width)
+{
+    style_plain_text(label, font);
+    lv_obj_set_width(label, width);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
 }
 
 lv_obj_t* make_line(lv_obj_t* parent, lv_coord_t width, uint32_t color)
@@ -179,18 +188,34 @@ void update_compass(const AttitudeIndicatorData& data)
 
 void update_telemetry(const AttitudeIndicatorData& data)
 {
-    char text[16];
-    snprintf(text, sizeof(text), "%dm", (int)lroundf(data.alt_m));
-    if (strcmp(text, last_alt_text) != 0)
+    int altitude_m = (int)lroundf(data.alt_m);
+    if (altitude_m < 0) altitude_m = 0;
+    if (altitude_m > 9999) altitude_m = 9999;
+    char alt_text[5] = {};
+    snprintf(alt_text, sizeof(alt_text), "%04d", altitude_m);
+    int speed_mps = (int)lroundf(data.spd_mps);
+    if (speed_mps < 0) speed_mps = 0;
+    if (speed_mps > 999) speed_mps = 999;
+    char spd_text[4] = {};
+    snprintf(spd_text, sizeof(spd_text), "%03d", speed_mps);
+
+    if (strcmp(alt_text, last_alt_text) != 0)
     {
-        lv_label_set_text(alt_value, text);
-        snprintf(last_alt_text, sizeof(last_alt_text), "%s", text);
+        for (int i = 0; i < 4; i++)
+        {
+            char digit[2] = {alt_text[i], '\0'};
+            lv_label_set_text(alt_digits[i], digit);
+        }
+        snprintf(last_alt_text, sizeof(last_alt_text), "%s", alt_text);
     }
-    snprintf(text, sizeof(text), "%dm/s", (int)lroundf(data.spd_mps));
-    if (strcmp(text, last_spd_text) != 0)
+    if (strcmp(spd_text, last_spd_text) != 0)
     {
-        lv_label_set_text(spd_value, text);
-        snprintf(last_spd_text, sizeof(last_spd_text), "%s", text);
+        for (int i = 0; i < 3; i++)
+        {
+            char digit[2] = {spd_text[i], '\0'};
+            lv_label_set_text(spd_digits[i], digit);
+        }
+        snprintf(last_spd_text, sizeof(last_spd_text), "%s", spd_text);
     }
 }
 
@@ -259,20 +284,36 @@ void create_screen()
     alt_label = lv_label_create(attitude_indicator_screen);
     style_plain_text(alt_label, &lv_font_montserrat_16);
     lv_label_set_text(alt_label, "ALT");
-    lv_obj_set_pos(alt_label, 12, 104);
-    alt_value = lv_label_create(attitude_indicator_screen);
-    style_plain_text(alt_value, &lv_font_montserrat_16);
-    lv_obj_set_pos(alt_value, 12, 130);
-    lv_label_set_text(alt_value, "0m");
+    lv_obj_set_pos(alt_label, 172, 104);
+    for (int i = 0; i < 4; i++)
+    {
+        alt_digits[i] = lv_label_create(attitude_indicator_screen);
+        style_fixed_text(alt_digits[i], &lv_font_montserrat_16, 12);
+        lv_obj_set_pos(alt_digits[i], 158 + i * 12, 130);
+        lv_obj_set_style_text_align(alt_digits[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_label_set_text(alt_digits[i], "0");
+    }
+    alt_unit = lv_label_create(attitude_indicator_screen);
+    style_plain_text(alt_unit, &lv_font_montserrat_16);
+    lv_obj_set_pos(alt_unit, 206, 130);
+    lv_label_set_text(alt_unit, "m");
 
     spd_label = lv_label_create(attitude_indicator_screen);
     style_plain_text(spd_label, &lv_font_montserrat_16);
     lv_label_set_text(spd_label, "SPD");
-    lv_obj_set_pos(spd_label, 172, 104);
-    spd_value = lv_label_create(attitude_indicator_screen);
-    style_plain_text(spd_value, &lv_font_montserrat_16);
-    lv_obj_set_pos(spd_value, 158, 130);
-    lv_label_set_text(spd_value, "0m/s");
+    lv_obj_set_pos(spd_label, 12, 104);
+    for (int i = 0; i < 3; i++)
+    {
+        spd_digits[i] = lv_label_create(attitude_indicator_screen);
+        style_fixed_text(spd_digits[i], &lv_font_montserrat_16, 12);
+        lv_obj_set_pos(spd_digits[i], 12 + i * 12, 130);
+        lv_obj_set_style_text_align(spd_digits[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_label_set_text(spd_digits[i], "0");
+    }
+    spd_unit = lv_label_create(attitude_indicator_screen);
+    style_plain_text(spd_unit, &lv_font_montserrat_16);
+    lv_obj_set_pos(spd_unit, 48, 130);
+    lv_label_set_text(spd_unit, "m/s");
 
     initialized = true;
 }
@@ -300,8 +341,14 @@ void update_attitude_indicator(const AttitudeIndicatorData& data)
         if (!attitude_changed && !compass_changed)
         {
             char alt[16], spd[16];
-            snprintf(alt, sizeof(alt), "%dm", (int)lroundf(safe.alt_m));
-            snprintf(spd, sizeof(spd), "%dm/s", (int)lroundf(safe.spd_mps));
+            int altitude_m = (int)lroundf(safe.alt_m);
+            if (altitude_m < 0) altitude_m = 0;
+            if (altitude_m > 9999) altitude_m = 9999;
+            snprintf(alt, sizeof(alt), "%04d", altitude_m);
+            int speed_mps = (int)lroundf(safe.spd_mps);
+            if (speed_mps < 0) speed_mps = 0;
+            if (speed_mps > 999) speed_mps = 999;
+            snprintf(spd, sizeof(spd), "%03d", speed_mps);
             if (strcmp(alt, last_alt_text) == 0 && strcmp(spd, last_spd_text) == 0)
                 return;
         }

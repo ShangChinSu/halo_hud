@@ -144,9 +144,10 @@ class ESP32SerialClient:
         envelope.timestamp_ms = int(time.monotonic() * 1000) & 0xFFFFFFFF
         self.send_frame(envelope.SerializeToString())
 
-    def send_bike_telemetry(self, speed_kmh: float, avg_speed_kmh: float, distance_km: float, ride_time_sec: int, cadence_rpm: float = 0.0, ble_connected: bool = False,) -> None:
+    def send_bike_telemetry(self, speed_kmh: float, avg_speed_kmh: float, distance_km: float, ride_time_sec: int, cadence_rpm: float = 0.0, ble_connected: bool = False, altitude_m: float = 100.0,) -> None:
         motion = telemetry_pb2.TelemetryEnvelope()
         motion.motion.speed_mps = self._finite("speed_kmh", speed_kmh) / 3.6
+        motion.motion.alt_rel_m = self._finite("altitude_m", altitude_m)
         self._send_envelope(motion)
 
         trip = telemetry_pb2.TelemetryEnvelope()
@@ -218,11 +219,7 @@ class MockRider(ESP32SerialClient):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Send telemetry protobuf frames to the ESP32.")
-    parser.add_argument(
-        "--trip-stats-test",
-        action="store_true",
-        help="send changing speed, trip, and cadence values for the TripStatsScreen",
-    )
+    parser.add_argument("--trip-stats-test", action="store_true", help="send changing speed, trip, and cadence values for the TripStatsScreen",)
     args = parser.parse_args()
 
     stop = False
@@ -248,7 +245,8 @@ def main() -> None:
                 while not stop:
                     speed, avg_speed, distance, elapsed, cadence = samples[sample_index]
                     client.send_bike_telemetry(
-                        speed, avg_speed, distance, elapsed, cadence, True
+                        speed, avg_speed, distance, elapsed, cadence, True,
+                        100.0 + 25.0 * (sample_index - 1),
                     )
                     sample_index = (sample_index + 1) % len(samples)
                     time.sleep(2.0)
@@ -265,8 +263,9 @@ def main() -> None:
                 elapsed = now - start
                 phase = elapsed * 0.35
                 speed = 22.5 + 22.5 * math.sin(phase)
+                altitude_m = 100.0 + 50.0 * math.sin(phase * 0.35)
                 distance += max(speed, 0.0) / 3600.0 * 0.1
-                client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True)
+                client.send_bike_telemetry(speed, speed * 0.9, distance, int(elapsed), 80.0, True, altitude_m)
                 distance_to_go_m = 1250.0 - 25.0 * elapsed
                 while distance_to_go_m < 25.0:
                     distance_to_go_m += 1225.0
@@ -285,6 +284,19 @@ def main() -> None:
                 next_tick += 0.1
     except (serial.SerialException, ValueError) as exc:
         print(f"Serial bridge error: {exc}")
+
+		# !
+        # @
+        # #
+        # $
+        # *
+        # TODO
+        # TBC
+        # TBD
+        # //
+        # ?
+		# %
+		# ^
 
 
 if __name__ == "__main__":
