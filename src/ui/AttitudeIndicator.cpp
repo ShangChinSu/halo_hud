@@ -16,7 +16,6 @@ lv_obj_t* ladder[5] = {};
 lv_obj_t* reticle[5] = {};
 lv_obj_t* ticks[24] = {};
 lv_obj_t* cardinals[4] = {};
-lv_obj_t* heading_label = nullptr;
 lv_obj_t* alt_label = nullptr;
 lv_obj_t* alt_value = nullptr;
 lv_obj_t* spd_label = nullptr;
@@ -41,15 +40,6 @@ struct Trig15
 {
     float sin_value;
     float cos_value;
-};
-
-const Trig15 tick_trig[24] = {
-    {0.0f, 1.0f}, {0.258819f, 0.965926f}, {0.5f, 0.866025f}, {0.707107f, 0.707107f},
-    {0.866025f, 0.5f}, {0.965926f, 0.258819f}, {1.0f, 0.0f}, {0.965926f, -0.258819f},
-    {0.866025f, -0.5f}, {0.707107f, -0.707107f}, {0.5f, -0.866025f}, {0.258819f, -0.965926f},
-    {0.0f, -1.0f}, {-0.258819f, -0.965926f}, {-0.5f, -0.866025f}, {-0.707107f, -0.707107f},
-    {-0.866025f, -0.5f}, {-0.965926f, -0.258819f}, {-1.0f, 0.0f}, {-0.965926f, 0.258819f},
-    {-0.866025f, 0.5f}, {-0.707107f, 0.707107f}, {-0.5f, 0.866025f}, {-0.258819f, 0.965926f}
 };
 
 lv_coord_t clamp_coord(float value)
@@ -88,6 +78,16 @@ void style_text_pill(lv_obj_t* label, const lv_font_t* font)
     lv_obj_set_style_radius(label, 2, 0);
     lv_obj_set_style_pad_hor(label, 4, 0);
     lv_obj_set_style_pad_ver(label, 2, 0);
+    lv_obj_set_style_shadow_width(label, 0, 0);
+}
+
+void style_plain_text(lv_obj_t* label, const lv_font_t* font)
+{
+    lv_obj_set_style_text_font(label, font, 0);
+    lv_obj_set_style_text_color(label, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(label, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_radius(label, 0, 0);
+    lv_obj_set_style_pad_all(label, 0, 0);
     lv_obj_set_style_shadow_width(label, 0, 0);
 }
 
@@ -143,18 +143,22 @@ void update_attitude(const AttitudeIndicatorData& data)
 void update_compass(const AttitudeIndicatorData& data)
 {
     float heading = wrap_heading(data.heading_deg);
-    float heading_rad = heading * (float)M_PI / 180.0f;
-    float sin_heading = sinf(heading_rad);
-    float cos_heading = cosf(heading_rad);
     for (int i = 0; i < 24; i++)
     {
-        float cos_a = tick_trig[i].cos_value * cos_heading + tick_trig[i].sin_value * sin_heading;
-        float sin_a = tick_trig[i].sin_value * cos_heading - tick_trig[i].cos_value * sin_heading;
-        float outer = 108.0f;
-        float inner = (i % 2 == 0) ? 98.0f : 102.0f;
-        tick_points[i][0] = {clamp_coord(120.0f + sin_a * inner), clamp_coord(120.0f - cos_a * inner)};
-        tick_points[i][1] = {clamp_coord(120.0f + sin_a * outer), clamp_coord(120.0f - cos_a * outer)};
-        lv_line_set_points(ticks[i], tick_points[i], 2);
+        lv_obj_t* tick = ticks[i];
+        if (i % 6 == 0)
+        {
+            lv_obj_add_flag(tick, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_clear_flag(tick, LV_OBJ_FLAG_HIDDEN);
+
+        float angle = (i * 15.0f - heading) * (float)M_PI / 180.0f;
+        float sin_angle = sinf(angle);
+        float cos_angle = cosf(angle);
+        tick_points[i][0] = {clamp_coord(120.0f + sin_angle * 98.0f), clamp_coord(120.0f - cos_angle * 98.0f)};
+        tick_points[i][1] = {clamp_coord(120.0f + sin_angle * 108.0f), clamp_coord(120.0f - cos_angle * 108.0f)};
+        lv_line_set_points(tick, tick_points[i], 2);
     }
 
     struct CardinalInfo { const char* text; float bearing; lv_obj_t* obj; };
@@ -166,14 +170,11 @@ void update_compass(const AttitudeIndicatorData& data)
     {
         float relative = cards[i].bearing - heading;
         float angle = relative * (float)M_PI / 180.0f;
-        lv_coord_t x = (lv_coord_t)lroundf(120.0f + sinf(angle) * 88.0f);
-        lv_coord_t y = (lv_coord_t)lroundf(120.0f - cosf(angle) * 88.0f);
+        lv_coord_t x = (lv_coord_t)lroundf(120.0f + sinf(angle) * 108.0f);
+        lv_coord_t y = (lv_coord_t)lroundf(120.0f - cosf(angle) * 108.0f);
         lv_obj_set_pos(cards[i].obj, x - 8, y - 8);
     }
 
-    char text[16];
-    snprintf(text, sizeof(text), "%03d°", (int)lroundf(heading) % 360);
-    lv_label_set_text(heading_label, text);
 }
 
 void update_telemetry(const AttitudeIndicatorData& data)
@@ -242,7 +243,7 @@ void create_screen()
 
     for (int i = 0; i < 24; i++)
     {
-        ticks[i] = make_line(attitude_indicator_screen, i % 3 == 0 ? 2 : 1, 0xFFFFFF);
+        ticks[i] = make_line(attitude_indicator_screen, 1, 0xFFFFFF);
     }
 
     const char* names[4] = {"N", "E", "S", "W"};
@@ -255,27 +256,22 @@ void create_screen()
         lv_label_set_text(cardinals[i], names[i]);
     }
 
-    heading_label = lv_label_create(attitude_indicator_screen);
-    style_text_pill(heading_label, &lv_font_montserrat_20);
-    lv_obj_set_pos(heading_label, 88, 8);
-    lv_label_set_text(heading_label, "000°");
-
     alt_label = lv_label_create(attitude_indicator_screen);
-    style_text_pill(alt_label, &lv_font_montserrat_16);
+    style_plain_text(alt_label, &lv_font_montserrat_16);
     lv_label_set_text(alt_label, "ALT");
-    lv_obj_set_pos(alt_label, 12, 16);
+    lv_obj_set_pos(alt_label, 12, 104);
     alt_value = lv_label_create(attitude_indicator_screen);
-    style_text_pill(alt_value, &lv_font_montserrat_16);
-    lv_obj_set_pos(alt_value, 12, 42);
+    style_plain_text(alt_value, &lv_font_montserrat_16);
+    lv_obj_set_pos(alt_value, 12, 130);
     lv_label_set_text(alt_value, "0m");
 
     spd_label = lv_label_create(attitude_indicator_screen);
-    style_text_pill(spd_label, &lv_font_montserrat_16);
+    style_plain_text(spd_label, &lv_font_montserrat_16);
     lv_label_set_text(spd_label, "SPD");
-    lv_obj_set_pos(spd_label, 172, 16);
+    lv_obj_set_pos(spd_label, 172, 104);
     spd_value = lv_label_create(attitude_indicator_screen);
-    style_text_pill(spd_value, &lv_font_montserrat_16);
-    lv_obj_set_pos(spd_value, 158, 42);
+    style_plain_text(spd_value, &lv_font_montserrat_16);
+    lv_obj_set_pos(spd_value, 158, 130);
     lv_label_set_text(spd_value, "0m/s");
 
     initialized = true;
