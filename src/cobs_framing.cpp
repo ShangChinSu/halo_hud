@@ -12,8 +12,7 @@ namespace cobs_framing
             crc ^= data[i];
             for (uint8_t bit = 0; bit < 8; ++bit)
             {
-                crc = (crc & 0x80) ? static_cast<uint8_t>((crc << 1) ^ 0x07)
-                                   : static_cast<uint8_t>(crc << 1);
+                crc = (crc & 0x80) ? static_cast<uint8_t>((crc << 1) ^ 0x07) : static_cast<uint8_t>(crc << 1);
             }
         }
         return crc;

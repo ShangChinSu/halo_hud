@@ -16,9 +16,7 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info)
 	if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
 	{
 		g_last_disconnect_reason = info.wifi_sta_disconnected.reason;
-		Serial.printf("\n[WiFi] Disconnected (reason=%u: %s)\n",
-					  g_last_disconnect_reason,
-					  WiFi.disconnectReasonName(static_cast<wifi_err_reason_t>(g_last_disconnect_reason)));
+		Serial.printf("\n[WiFi] Disconnected (reason=%u: %s)\n", g_last_disconnect_reason, WiFi.disconnectReasonName(static_cast<wifi_err_reason_t>(g_last_disconnect_reason)));
 	}
 	else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP)
 	{
