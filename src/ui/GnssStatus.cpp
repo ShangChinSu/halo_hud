@@ -95,6 +95,10 @@ void create_screen()
                              (lv_coord_t)lroundf(120.0f - cosf(angle) * outer)};
         ticks[i] = make_line((i % 6 == 0) ? 2 : 1, 0x59646A);
         lv_line_set_points(ticks[i], tick_points[i], 2);
+        if (i % 18 == 0)
+        {
+            lv_obj_add_flag(ticks[i], LV_OBJ_FLAG_HIDDEN);
+        }
     }
 
     const char* cardinal_names[4] = {"N", "E", "S", "W"};
@@ -143,6 +147,14 @@ void update_compass(float heading_deg)
         tick_points[i][1] = {(lv_coord_t)lroundf(120.0f + sinf(angle) * outer),
                              (lv_coord_t)lroundf(120.0f - cosf(angle) * outer)};
         lv_line_set_points(ticks[i], tick_points[i], 2);
+        if (i % 18 == 0)
+        {
+            lv_obj_add_flag(ticks[i], LV_OBJ_FLAG_HIDDEN);
+        }
+        else
+        {
+            lv_obj_clear_flag(ticks[i], LV_OBJ_FLAG_HIDDEN);
+        }
     }
 
     const float bearings[4] = {0.0f, 90.0f, 180.0f, 270.0f};
@@ -150,8 +162,8 @@ void update_compass(float heading_deg)
     {
         float relative = bearings[i] - heading_deg;
         float angle = relative * (float)M_PI / 180.0f;
-        lv_coord_t x = (lv_coord_t)lroundf(120.0f + sinf(angle) * 88.0f - 8.0f);
-        lv_coord_t y = (lv_coord_t)lroundf(120.0f - cosf(angle) * 88.0f - 8.0f - 12.0f);
+        lv_coord_t x = (lv_coord_t)lroundf(120.0f + sinf(angle) * 108.0f - 8.0f);
+        lv_coord_t y = (lv_coord_t)lroundf(120.0f - cosf(angle) * 108.0f - 8.0f);
         lv_obj_set_pos(cardinals[i], x, y);
     }
 }
