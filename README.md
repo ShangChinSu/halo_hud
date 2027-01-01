@@ -39,6 +39,10 @@ The default PlatformIO environments are `dev_all` and `headless_ui`, so a
 general VS Code **Build** command also builds the native runner and generates
 these snapshots automatically.
 
+In GitHub Actions, the workflow converts the BMP snapshots to PNG and uploads
+them as the `halo-hud-ui-snapshots` artifact. Open the completed workflow run
+and download that artifact to inspect all screen results.
+
 An alternate output directory can be passed directly to the generated
 program:
 

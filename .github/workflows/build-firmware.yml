@@ -41,7 +41,28 @@ jobs:
             - name: Build and run headless LVGL renderer
               run: |
                   pio run -e headless_ui
-                  pio run -t exec -e headless_ui
+                  python tools/bmp_to_png.py build/ui-snapshots
+
+            - name: Summarize headless UI snapshots
+              shell: bash
+              run: |
+                  {
+                      echo "## Headless UI snapshots"
+                      echo
+                      echo "Download the \`halo-hud-ui-snapshots\` artifact to inspect these 240x240 screens:"
+                      echo
+                      for image in build/ui-snapshots/png/*.png; do
+                          echo "- $(basename "$image")"
+                      done
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Upload headless UI snapshots
+              uses: actions/upload-artifact@v5
+              with:
+                  name: halo-hud-ui-snapshots
+                  path: build/ui-snapshots/png
+                  if-no-files-found: error
+                  retention-days: 30
 
             - name: Regenerate telemetry sources
               run: python tools/compile_proto.py
