@@ -105,7 +105,7 @@ only for display. GNSS data is kept in the nested `gnss` structure and does not
 replace the vehicle's motion-derived `speed_mps` or attitude-derived
 `heading_deg`.
 
-## ESP32 USB serial HIL bridge
+## ESP32 USB serial HIL bridges
 
 The PC and ESP32 exchange Nanopb-encoded `TelemetryEnvelope` messages at
 115200 baud. Frames use payload + CRC-8 + COBS encoding and a `0x00` delimiter.
@@ -119,8 +119,12 @@ and run the 10 Hz example:
 python3 -m venv tools/.venv
 tools/.venv/bin/pip install -r tools/requirements.txt
 tools/.venv/bin/python tools/compile_proto.py
-tools/.venv/bin/python tools/esp32_serial_bridge.py
+tools/.venv/bin/python tools/ui_demo_bridge.py
 ```
+
+`tools/ui_demo_bridge.py` is specifically for UI testing and demonstrations:
+it sends smooth fake telemetry for the Bike and UAV dashboards. A separate
+`tools/bike_sim_bridge.py` will be added later for functional bike simulation.
 
 The script auto-detects `/dev/cu.usbmodem*` and `/dev/cu.usbserial*` ports.
 ESP32 transport, COBS/CRC framing, Nanopb codec, receiver routing, and UI
@@ -132,7 +136,7 @@ zeroed after 3000 ms without a valid bike packet.
 To exercise the Trip Stats screen with changing protobuf values, run:
 
 ```sh
-tools/.venv/bin/python tools/esp32_serial_bridge.py --trip-stats-test
+tools/.venv/bin/python tools/ui_demo_bridge.py --trip-stats-test
 ```
 
 This sends changing Motion, TripStats, and BikeSensors envelopes every two
@@ -144,7 +148,7 @@ IMU, and GNSS envelopes at 10 Hz. This prepares Bike and UAV dashboard data
 from one command:
 
 ```sh
-tools/.venv/bin/python tools/esp32_serial_bridge.py
+tools/.venv/bin/python tools/ui_demo_bridge.py
 ```
 
 ## Remote firmware builds

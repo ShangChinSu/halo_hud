@@ -1,4 +1,8 @@
-"""Transport-only USB serial bridge for the Protobuf/COBS HIL protocol."""
+"""UI demo serial bridge for smooth, fake telemetry over the Protobuf/COBS HIL protocol.
+
+This tool is for UI testing and demonstrations. Functional bike simulation will
+be provided separately by tools/bike_sim_bridge.py when that tool is added.
+"""
 
 from __future__ import annotations
 
