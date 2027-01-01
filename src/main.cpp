@@ -216,6 +216,17 @@ void loop()
 			vehicle_metrics.heading_deg += 360.0f;
 		}
 	}
+	if (hil_active && telemetry.imu.seq > 0)
+	{
+		vehicle_metrics.imu.ax_mps2 = telemetry.imu.ax_mps2;
+		vehicle_metrics.imu.ay_mps2 = telemetry.imu.ay_mps2;
+		vehicle_metrics.imu.az_mps2 = telemetry.imu.az_mps2;
+		vehicle_metrics.imu.gx_rps = telemetry.imu.gx_rps;
+		vehicle_metrics.imu.gy_rps = telemetry.imu.gy_rps;
+		vehicle_metrics.imu.gz_rps = telemetry.imu.gz_rps;
+		vehicle_metrics.imu.temp_c = telemetry.imu.temp_c;
+		vehicle_metrics.imu.dt_sec = telemetry.imu.dt_sec;
+	}
 	if (hil_active && telemetry.motion.seq > 0)
 	{
 		vehicle_metrics.speed_mps = telemetry.motion.speed_mps;
@@ -298,6 +309,16 @@ void loop()
 		imu.update();
 		vehicle_metrics.grade_percent = imu.getGradePercent();
 		vehicle_metrics.pitch_deg     = imu.getPitchDeg();
+		vehicle_metrics.roll_deg      = imu.getRollDeg();
+		vehicle_metrics.heading_deg   = imu.getHeadingDeg();
+		vehicle_metrics.imu.ax_mps2   = imu.getAccelXMps2();
+		vehicle_metrics.imu.ay_mps2   = imu.getAccelYMps2();
+		vehicle_metrics.imu.az_mps2   = imu.getAccelZMps2();
+		vehicle_metrics.imu.gx_rps    = imu.getGyroXRps();
+		vehicle_metrics.imu.gy_rps    = imu.getGyroYRps();
+		vehicle_metrics.imu.gz_rps    = imu.getGyroZRps();
+		vehicle_metrics.imu.temp_c    = imu.getTemperatureC();
+		vehicle_metrics.imu.dt_sec    = imu.getDtSec();
 	}
 
 	// 3. Handle background WiFi retry / SNTP trigger upon connect

@@ -105,6 +105,19 @@ only for display. GNSS data is kept in the nested `gnss` structure and does not
 replace the vehicle's motion-derived `speed_mps` or attitude-derived
 `heading_deg`.
 
+## IMU attitude TODO
+
+The local sensor preparation and attitude data path are implemented. Add the
+selected attitude-estimation algorithm at the `ATTITUDE ALGORITHM INSERTION
+POINT` inside `ImuSensor::update()` in `src/sensors/ImuSensor.cpp`.
+
+At that point, the raw sample is available through `ax`, `ay`, `az`,
+`gx_rps`, `gy_rps`, `gz_rps`, `temperature_c`, and `dt_sec`. The method must
+set `pitch_deg`, `roll_deg`, and `heading_deg`; `main.cpp` then forwards those
+values through `VehicleMetrics` to `AttitudeIndicatorScreen`.
+
+See `docs/imu_attitude_todo.md` for calibration, fusion, and validation notes.
+
 ## ESP32 USB serial HIL bridges
 
 The PC and ESP32 exchange Nanopb-encoded `TelemetryEnvelope` messages at

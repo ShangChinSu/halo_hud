@@ -22,6 +22,18 @@ struct VehicleMetrics
     float heading_deg = 0.0f;
     float altitude_m = 0.0f;
 
+    // Latest local or HIL IMU sample
+    struct {
+        float ax_mps2 = 0.0f;
+        float ay_mps2 = 0.0f;
+        float az_mps2 = 0.0f;
+        float gx_rps = 0.0f;
+        float gy_rps = 0.0f;
+        float gz_rps = 0.0f;
+        float temp_c = 0.0f;
+        float dt_sec = 0.0f;
+    } imu;
+
     // GNSS readings
     struct {
         double lat_deg = 0.0;

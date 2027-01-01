@@ -26,8 +26,17 @@ public:
     // Motion and Orientation metrics
     float getPitchDeg() const { return pitch_deg; }
     float getRollDeg() const { return roll_deg; }
+    float getHeadingDeg() const { return heading_deg; }
     float getGradePercent() const { return grade_percent; }
     float getAccelMagnitude() const { return accel_mag; }
+    float getAccelXMps2() const { return ax * 9.80665f; }
+    float getAccelYMps2() const { return ay * 9.80665f; }
+    float getAccelZMps2() const { return az * 9.80665f; }
+    float getGyroXRps() const { return gx_rps; }
+    float getGyroYRps() const { return gy_rps; }
+    float getGyroZRps() const { return gz_rps; }
+    float getTemperatureC() const { return temperature_c; }
+    float getDtSec() const { return dt_sec; }
     bool isMoving() const { return moving; }
 
     ImuType getType() const { return detected_type; }
@@ -41,10 +50,17 @@ private:
     float ax = 0.0f;
     float ay = 0.0f;
     float az = 1.0f;
+    float gx_rps = 0.0f;
+    float gy_rps = 0.0f;
+    float gz_rps = 0.0f;
+    float temperature_c = 0.0f;
+    float dt_sec = 0.0f;
+    uint32_t last_update_ms = 0;
 
     // Computed angles
     float pitch_deg = 0.0f;
     float roll_deg = 0.0f;
+    float heading_deg = 0.0f;
     float grade_percent = 0.0f;
     float accel_mag = 1.0f;
     bool moving = false;

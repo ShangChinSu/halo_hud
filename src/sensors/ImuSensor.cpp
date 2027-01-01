@@ -78,6 +78,18 @@ bool ImuSensor::initMpu6050()
     Wire.beginTransmission(i2c_addr);
     Wire.write(0x1C);
     Wire.write(0x08);
+    if (Wire.endTransmission() != 0) return false;
+
+    // Set Gyroscope to +/- 250 deg/s (0x1B = 0x00)
+    Wire.beginTransmission(i2c_addr);
+    Wire.write(0x1B);
+    Wire.write(0x00);
+    if (Wire.endTransmission() != 0) return false;
+
+    // Enable the 44 Hz DLPF for noise reduction.
+    Wire.beginTransmission(i2c_addr);
+    Wire.write(0x1A);
+    Wire.write(0x03);
     return (Wire.endTransmission() == 0);
 }
 
@@ -96,6 +108,12 @@ bool ImuSensor::initQmi8658()
     Wire.write(0x23);
     Wire.endTransmission();
 
+    // CTRL3 (0x04): Gyroscope +/- 512 deg/s, 125 Hz ODR
+    Wire.beginTransmission(i2c_addr);
+    Wire.write(0x04);
+    Wire.write(0x43);
+    Wire.endTransmission();
+
     // CTRL7 (0x08): Enable accelerometer and gyroscope
     Wire.beginTransmission(i2c_addr);
     Wire.write(0x08);
@@ -106,6 +124,20 @@ bool ImuSensor::initQmi8658()
 
 void ImuSensor::update()
 {
+    const uint32_t now = millis();
+    if (last_update_ms == 0)
+    {
+        dt_sec = 0.0f;
+        last_update_ms = now;
+    }
+    else
+    {
+        dt_sec = (now - last_update_ms) / 1000.0f;
+        last_update_ms = now;
+        if (dt_sec < 0.001f) dt_sec = 0.001f;
+        if (dt_sec > 0.100f) dt_sec = 0.100f;
+    }
+
     if (detected_type == ImuType::MPU6050)
     {
         readMpu6050();
@@ -122,9 +154,29 @@ void ImuSensor::update()
     // Compute total acceleration magnitude
     accel_mag = sqrtf(ax * ax + ay * ay + az * az);
 
-    // Compute Pitch (road gradient / incline angle in degrees)
-    pitch_deg = atan2f(-ax, sqrtf(ay * ay + az * az)) * (180.0f / M_PI);
-    roll_deg  = atan2f(ay, az) * (180.0f / M_PI);
+    // === ATTITUDE ALGORITHM INSERTION POINT ===
+    // Put your custom IMU attitude-estimation method here.
+    // Raw sample inputs: ax, ay, az, gx_rps, gy_rps, gz_rps, dt_sec.
+    // Required outputs for the UI: pitch_deg, roll_deg, heading_deg.
+    //
+    // The implementation below is the default complementary filter.
+    const float accel_pitch_deg = atan2f(-ax, sqrtf(ay * ay + az * az)) * (180.0f / M_PI);
+    const float accel_roll_deg = atan2f(ay, az) * (180.0f / M_PI);
+
+    if (dt_sec > 0.0f)
+    {
+        constexpr float alpha = 0.98f;
+        pitch_deg = alpha * (pitch_deg + gy_rps * (180.0f / M_PI) * dt_sec) + (1.0f - alpha) * accel_pitch_deg;
+        roll_deg = alpha * (roll_deg + gx_rps * (180.0f / M_PI) * dt_sec) + (1.0f - alpha) * accel_roll_deg;
+        heading_deg += gz_rps * (180.0f / M_PI) * dt_sec;
+        if (heading_deg < 0.0f) heading_deg += 360.0f;
+        if (heading_deg >= 360.0f) heading_deg = fmodf(heading_deg, 360.0f);
+    }
+    else
+    {
+        pitch_deg = accel_pitch_deg;
+        roll_deg = accel_roll_deg;
+    }
 
     // Grade percentage = tan(pitch) * 100%
     grade_percent = tanf(pitch_deg * (M_PI / 180.0f)) * 100.0f;
@@ -137,19 +189,29 @@ void ImuSensor::update()
 void ImuSensor::readMpu6050()
 {
     Wire.beginTransmission(i2c_addr);
-    Wire.write(0x3B); // ACCEL_XOUT_H
+    Wire.write(0x3B); // ACCEL_XOUT_H through GYRO_ZOUT_H
     if (Wire.endTransmission(false) != 0) return;
 
-    if (Wire.requestFrom((uint8_t)i2c_addr, (uint8_t)6) == 6)
+    if (Wire.requestFrom((uint8_t)i2c_addr, (uint8_t)14) == 14)
     {
         int16_t raw_x = (Wire.read() << 8) | Wire.read();
         int16_t raw_y = (Wire.read() << 8) | Wire.read();
         int16_t raw_z = (Wire.read() << 8) | Wire.read();
+        int16_t raw_temp = (Wire.read() << 8) | Wire.read();
+        int16_t raw_gx = (Wire.read() << 8) | Wire.read();
+        int16_t raw_gy = (Wire.read() << 8) | Wire.read();
+        int16_t raw_gz = (Wire.read() << 8) | Wire.read();
 
         // +/- 4G scale = 8192 LSB/g
         ax = (float)raw_x / 8192.0f;
         ay = (float)raw_y / 8192.0f;
         az = (float)raw_z / 8192.0f;
+
+        // +/- 250 deg/s default scale = 131 LSB/(deg/s)
+        gx_rps = (raw_gx / 131.0f) * (M_PI / 180.0f);
+        gy_rps = (raw_gy / 131.0f) * (M_PI / 180.0f);
+        gz_rps = (raw_gz / 131.0f) * (M_PI / 180.0f);
+        temperature_c = raw_temp / 340.0f + 36.53f;
     }
 }
 
@@ -160,15 +222,34 @@ void ImuSensor::readQmi8658()
     Wire.write(0x35); // QMI8658 Ax_L register
     if (Wire.endTransmission(false) != 0) return;
 
-    if (Wire.requestFrom((uint8_t)i2c_addr, (uint8_t)6) == 6)
+    if (Wire.requestFrom((uint8_t)i2c_addr, (uint8_t)12) == 12)
     {
         int16_t raw_x = Wire.read() | (Wire.read() << 8);
         int16_t raw_y = Wire.read() | (Wire.read() << 8);
         int16_t raw_z = Wire.read() | (Wire.read() << 8);
+        int16_t raw_gx = Wire.read() | (Wire.read() << 8);
+        int16_t raw_gy = Wire.read() | (Wire.read() << 8);
+        int16_t raw_gz = Wire.read() | (Wire.read() << 8);
 
         // +/- 4G scale = 8192 LSB/g
         ax = (float)raw_x / 8192.0f;
         ay = (float)raw_y / 8192.0f;
         az = (float)raw_z / 8192.0f;
+
+        // QMI8658 is initialized with the +/- 512 deg/s range.
+        gx_rps = (raw_gx / 64.0f) * (M_PI / 180.0f);
+        gy_rps = (raw_gy / 64.0f) * (M_PI / 180.0f);
+        gz_rps = (raw_gz / 64.0f) * (M_PI / 180.0f);
+    }
+
+    Wire.beginTransmission(i2c_addr);
+    Wire.write(0x33); // Temperature register
+    if (Wire.endTransmission(false) == 0)
+    {
+        if (Wire.requestFrom((uint8_t)i2c_addr, (uint8_t)2) == 2)
+        {
+            int16_t raw_temp = Wire.read() | (Wire.read() << 8);
+            temperature_c = raw_temp / 256.0f;
+        }
     }
 }
