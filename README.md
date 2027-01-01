@@ -123,8 +123,9 @@ tools/.venv/bin/python tools/ui_demo_bridge.py
 ```
 
 `tools/ui_demo_bridge.py` is specifically for UI testing and demonstrations:
-it sends smooth fake telemetry for the Bike and UAV dashboards. A separate
-`tools/bike_sim_bridge.py` will be added later for functional bike simulation.
+it sends smooth fake telemetry for the Bike and UAV dashboards.
+`tools/bike_sim_bridge.py` provides a physics-based wheel-counter simulation
+for testing bicycle trip statistics, stop/rest thresholds, and edge cases.
 
 The script auto-detects `/dev/cu.usbmodem*` and `/dev/cu.usbserial*` ports.
 ESP32 transport, COBS/CRC framing, Nanopb codec, receiver routing, and UI
@@ -142,6 +143,28 @@ tools/.venv/bin/python tools/ui_demo_bridge.py --trip-stats-test
 This sends changing Motion, TripStats, and BikeSensors envelopes every two
 seconds. Max speed should reach 24.0 km/h and remain there when current speed
 drops; heart rate displays `--` because the schema has no heart-rate field.
+
+To run the physics-based bicycle simulator:
+
+```sh
+tools/.venv/bin/python tools/bike_sim_bridge.py
+tools/.venv/bin/python tools/bike_sim_bridge.py --port /dev/cu.usbmodem1101 --baud 115200 --rate 10 --wheel-mm 2105
+tools/.venv/bin/python tools/bike_sim_bridge.py --web
+tools/.venv/bin/python tools/bike_sim_bridge.py --web --web-port 8080
+```
+
+The simulator derives wheel revolutions from the configured circumference,
+updates distance and elapsed trip time, tracks average and maximum speed, and
+calculates cadence from wheel speed. Its default wheel circumference is
+`2105` mm (700c road tire). Use `+` / `-` to change the target speed by 2 km/h,
+`s` to toggle a stop/red-light state, `b` for a five-second 40 km/h sprint,
+`f` to toggle 20x time warp, `r` to reset the trip, and `q` or `Ctrl+C` to exit.
+
+Pass `--web` to serve a browser-based control dashboard at
+`http://127.0.0.1:8080/`. Use `--web-port` to select another port. The
+dashboard shows live speed, average, maximum, cadence, distance, elapsed time,
+wheel revolutions, and provides buttons for stop, sprint, time warp, reset, and
+target-speed changes.
 
 The default bridge run also sends changing Motion, NavigationPlan, attitude,
 IMU, and GNSS envelopes at 10 Hz. This prepares Bike and UAV dashboard data
