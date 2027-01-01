@@ -22,10 +22,6 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bo
     {
         gfx->fillScreen(BLACK);
 
-        // Circular outer accent ring
-        gfx->drawCircle(120, 120, 118, 0xFFE0); // Yellow
-        gfx->drawCircle(120, 120, 117, 0xFFE0);
-
         // Title
         gfx->setTextColor(0xFFE0, BLACK);
         gfx->setTextSize(2);
