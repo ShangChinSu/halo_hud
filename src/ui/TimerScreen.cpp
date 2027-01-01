@@ -308,17 +308,16 @@ void TimerScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool f
     // Top Header (y = 32)
     if (redraw || state_changed || flash_changed)
     {
-        gfx->fillRect(42, 28, 156, 22, BLACK);
         gfx->setTextSize(2);
         if (is_alerting)
         {
-            gfx->setTextColor(flash ? CYAN : WHITE, BLACK);
+            gfx->setTextColor(flash ? CYAN : WHITE);
             gfx->setCursor(72, 32);
             gfx->print("HYDRATE!");
         }
         else
         {
-            gfx->setTextColor(ORANGE, BLACK);
+            gfx->setTextColor(ORANGE);
             gfx->setCursor(60, 32);
             gfx->print("REST TIMER");
         }

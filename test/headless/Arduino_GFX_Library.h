@@ -39,6 +39,7 @@ public:
     void fillCircle(int16_t x, int16_t y, int16_t r, uint16_t color);
     void fillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t color);
     void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color);
+    void setTextColor(uint16_t color) { text_color = color; }
     void setTextColor(uint16_t color, uint16_t background) { text_color = color; text_background = background; }
     void setTextSize(uint8_t size) { text_size = size; }
     void setCursor(int16_t x, int16_t y) { cursor_x = x; cursor_y = y; }
