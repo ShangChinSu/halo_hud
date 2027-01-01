@@ -60,6 +60,10 @@ private:
     // Render dirty-tracking state
     int32_t last_rendered_sec = -1;
     int last_rendered_interval = -1;
+    char last_time_label[20] = {};
+    char last_distance_label[20] = {};
+    bool last_time_triggered = false;
+    bool last_distance_triggered = false;
     int last_ring_segments = -1;
     RestReminderState last_rendered_state = RestReminderState::PAUSED;
     bool last_alert_flash = false;

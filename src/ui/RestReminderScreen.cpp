@@ -1,6 +1,8 @@
 #include "ui/RestReminderScreen.h"
 #include "ui/CircularWidgets.h"
 
+#include <cstring>
+
 namespace
 {
 constexpr int16_t TIME_MINUS_X = 22;
@@ -28,6 +30,10 @@ void RestReminderScreen::onEnter(Arduino_GFX* gfx)
 {
     last_rendered_sec = -1;
     last_rendered_interval = -1;
+    last_time_label[0] = '\0';
+    last_distance_label[0] = '\0';
+    last_time_triggered = false;
+    last_distance_triggered = false;
     last_ring_segments = -1;
     last_alert_flash = false;
     needs_full_redraw = true;
@@ -227,15 +233,44 @@ void RestReminderScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics,
     float elapsed_m = ride_metrics != nullptr ? ride_metrics->rest_dist_m() : 0.0f;
     bool time_triggered = elapsed_s >= static_cast<uint32_t>(interval_min) * 60;
     bool distance_triggered = elapsed_m >= static_cast<float>(distance_km) * 1000.0f;
+    char time_label[20];
+    char distance_label[20];
+
+    if (is_running && !is_alerting)
+    {
+        uint32_t left_s = static_cast<uint32_t>(interval_min) * 60;
+        if (elapsed_s < left_s)
+        {
+            left_s -= elapsed_s;
+        }
+        else
+        {
+            left_s = 0;
+        }
+        snprintf(time_label, sizeof(time_label), "%02lu:%02lu",
+                 static_cast<unsigned long>(left_s / 60),
+                 static_cast<unsigned long>(left_s % 60));
+
+        float left_km = static_cast<float>(distance_km) - elapsed_m / 1000.0f;
+        if (left_km < 0.0f)
+        {
+            left_km = 0.0f;
+        }
+        snprintf(distance_label, sizeof(distance_label), "%.1f km", left_km);
+    }
+    else
+    {
+        snprintf(time_label, sizeof(time_label), "%d min", interval_min);
+        snprintf(distance_label, sizeof(distance_label), "%d km", distance_km);
+    }
 
     if (redraw)
     {
         gfx->fillScreen(BLACK);
         gfx->setTextColor(ORANGE, BLACK);
         gfx->setTextSize(2);
-        gfx->setCursor(66, 22);
-        gfx->print("REST TIMER");
-        gfx->drawFastHLine(45, 48, 150, DARKGREY);
+        gfx->setCursor(42, 30);
+        gfx->print("REST REMINDER");
         drawButton(gfx, RESET_X, RESET_Y, RESET_W, RESET_H, 0x18E3, RED, WHITE, "RESET", 2);
         drawButton(gfx, START_X, START_Y, START_W, START_H,
                    is_running ? 0x8200 : 0x03E0,
@@ -244,58 +279,44 @@ void RestReminderScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics,
         ui::drawPageDots(gfx, 3, 4, ORANGE);
     }
 
-    if (redraw || last_rendered_interval != interval_min || last_alert_flash != flash ||
-        last_rendered_sec != elapsed_s || state != last_rendered_state)
+    bool time_label_changed = strcmp(time_label, last_time_label) != 0;
+    bool distance_label_changed = strcmp(distance_label, last_distance_label) != 0;
+    bool flash_changed = last_alert_flash != flash;
+    if (redraw || time_label_changed || distance_label_changed ||
+        last_rendered_interval != interval_min || flash_changed ||
+        last_rendered_sec != elapsed_s || state != last_rendered_state ||
+        last_time_triggered != time_triggered || last_distance_triggered != distance_triggered)
     {
         for (int row = 0; row < 2; ++row)
         {
             int16_t y = row == 0 ? 58 : 108;
             bool triggered = row == 0 ? time_triggered : distance_triggered;
+            bool label_changed = row == 0 ? time_label_changed : distance_label_changed;
+            bool row_trigger_changed = row == 0
+                ? last_time_triggered != time_triggered
+                : last_distance_triggered != distance_triggered;
             uint16_t panel = triggered && flash ? RED : 0x18E3;
             uint16_t border = triggered ? (flash ? YELLOW : RED) : DARKGREY;
-            gfx->fillRoundRect(64, y, 112, 50, 8, panel);
-            gfx->drawRoundRect(64, y, 112, 50, 8, border);
-            drawButton(gfx, row == 0 ? TIME_MINUS_X : DIST_MINUS_X, y + 6,
-                       STEP_BTN_W, STEP_BTN_H, 0x18E3, LIGHTGREY, WHITE, "-", 3);
-            drawButton(gfx, row == 0 ? TIME_PLUS_X : DIST_PLUS_X, y + 6,
-                       STEP_BTN_W, STEP_BTN_H, 0x18E3, LIGHTGREY, WHITE, "+", 3);
-
-            char buf[20];
-            if (is_running && !is_alerting)
+            if (redraw || row_trigger_changed || flash_changed)
             {
-                if (row == 0)
-                {
-                    uint32_t left = static_cast<uint32_t>(interval_min) * 60;
-                    if (elapsed_s < left)
-                    {
-                        left -= elapsed_s;
-                    }
-                    else
-                    {
-                        left = 0;
-                    }
-                    snprintf(buf, sizeof(buf), "%02lu:%02lu",
-                             static_cast<unsigned long>(left / 60),
-                             static_cast<unsigned long>(left % 60));
-                }
-                else
-                {
-                    float left_km = static_cast<float>(distance_km) - elapsed_m / 1000.0f;
-                    if (left_km < 0.0f) left_km = 0.0f;
-                    snprintf(buf, sizeof(buf), "%.1f km", left_km);
-                }
-            }
-            else
-            {
-                snprintf(buf, sizeof(buf), row == 0 ? "%d min" : "%d km",
-                         row == 0 ? interval_min : distance_km);
+                gfx->fillRoundRect(64, y, 112, 50, 8, panel);
+                gfx->drawRoundRect(64, y, 112, 50, 8, border);
+                drawButton(gfx, row == 0 ? TIME_MINUS_X : DIST_MINUS_X, y + 6,
+                           STEP_BTN_W, STEP_BTN_H, 0x18E3, LIGHTGREY, WHITE, "-", 3);
+                drawButton(gfx, row == 0 ? TIME_PLUS_X : DIST_PLUS_X, y + 6,
+                           STEP_BTN_W, STEP_BTN_H, 0x18E3, LIGHTGREY, WHITE, "+", 3);
             }
 
-            int16_t tw = static_cast<int16_t>(strlen(buf) * 12);
-            gfx->setTextColor(triggered && flash ? WHITE : (row == 0 ? CYAN : GREEN), panel);
-            gfx->setTextSize(2);
-            gfx->setCursor(120 - tw / 2, y + 16);
-            gfx->print(buf);
+            if (redraw || label_changed || row_trigger_changed || flash_changed)
+            {
+                gfx->fillRect(68, y + 12, 104, 24, panel);
+                const char* label = row == 0 ? time_label : distance_label;
+                int16_t tw = static_cast<int16_t>(strlen(label) * 12);
+                gfx->setTextColor(triggered && flash ? WHITE : (row == 0 ? CYAN : GREEN), panel);
+                gfx->setTextSize(2);
+                gfx->setCursor(120 - tw / 2, y + 16);
+                gfx->print(label);
+            }
         }
 
         if (redraw || state != last_rendered_state)
@@ -307,6 +328,12 @@ void RestReminderScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics,
         }
         last_rendered_sec = elapsed_s;
         last_rendered_interval = interval_min;
+        strncpy(last_time_label, time_label, sizeof(last_time_label));
+        last_time_label[sizeof(last_time_label) - 1] = '\0';
+        strncpy(last_distance_label, distance_label, sizeof(last_distance_label));
+        last_distance_label[sizeof(last_distance_label) - 1] = '\0';
+        last_time_triggered = time_triggered;
+        last_distance_triggered = distance_triggered;
     }
 
     last_rendered_state = state;
