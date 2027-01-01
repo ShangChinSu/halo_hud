@@ -43,6 +43,13 @@ In GitHub Actions, the workflow converts the BMP snapshots to PNG and uploads
 them as the `halo-hud-ui-snapshots` artifact. Open the completed workflow run
 and download that artifact to inspect all screen results.
 
+After a successful push to `main`, the workflow also publishes a browser-ready
+snapshot gallery to GitHub Pages. The gallery URL is:
+
+```text
+https://shangchinsu.github.io/halo_hud/
+```
+
 An alternate output directory can be passed directly to the generated
 program:
 

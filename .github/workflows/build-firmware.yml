@@ -11,6 +11,12 @@ on:
 
 permissions:
     contents: write
+    pages: write
+    id-token: write
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
 
 jobs:
     build:
@@ -42,6 +48,7 @@ jobs:
               run: |
                   pio run -e headless_ui
                   python tools/bmp_to_png.py build/ui-snapshots
+                  python tools/create_ui_gallery.py build/ui-snapshots/png
 
             - name: Summarize headless UI snapshots
               shell: bash
@@ -49,8 +56,11 @@ jobs:
                   {
                       echo "## Headless UI snapshots"
                       echo
-                      echo "Download the \`halo-hud-ui-snapshots\` artifact to inspect these 240x240 screens:"
+                      echo "[Open the UI snapshot gallery](https://shangchinsu.github.io/halo_hud/)"
                       echo
+                      echo "[Download \`halo-hud-ui-snapshots\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+                      echo
+                      echo "The downloaded ZIP contains:"
                       for image in build/ui-snapshots/png/*.png; do
                           echo "- $(basename "$image")"
                       done
@@ -115,3 +125,42 @@ jobs:
               with:
                   files: dist/**/*
                   generate_release_notes: true
+
+    pages:
+        name: Publish UI snapshots
+        if: github.ref == 'refs/heads/main'
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v5
+
+            - name: Set up Python
+              uses: actions/setup-python@v6
+              with:
+                  python-version: "3.12"
+                  cache: pip
+
+            - name: Rebuild UI snapshot gallery
+              run: |
+                  python -m pip install --upgrade pip
+                  python -m pip install platformio
+                  pio run -e headless_ui
+                  python tools/bmp_to_png.py build/ui-snapshots
+                  python tools/create_ui_gallery.py build/ui-snapshots/png
+
+            - name: Configure GitHub Pages
+              uses: actions/configure-pages@v5
+
+            - name: Upload GitHub Pages artifact
+              uses: actions/upload-pages-artifact@v3
+              with:
+                  path: build/ui-snapshots/png
+
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4
