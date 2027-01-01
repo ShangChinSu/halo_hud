@@ -166,13 +166,13 @@ void create_screen()
     for (int i = 0; i < 11; i++)
         lon_digits[i] = make_digit(73 + i * 12, 127, &lv_font_montserrat_16, 0xFFFFFF);
 
-    alt_value = make_label(38, 152, &lv_font_montserrat_16, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    alt_value = make_label(38, 152, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(alt_value, 40);
     lv_label_set_long_mode(alt_value, LV_LABEL_LONG_CLIP);
     lv_label_set_text(alt_value, "ALT");
     for (int i = 0; i < 6; i++)
-        alt_digits[i] = make_digit(94 + i * 12, 152, &lv_font_montserrat_16, 0xD4D8DF);
-    alt_unit = make_label(170, 152, &lv_font_montserrat_16, 0xD4D8DF, LV_TEXT_ALIGN_LEFT);
+        alt_digits[i] = make_digit(94 + i * 12, 152, &lv_font_montserrat_16, 0xFFFFFF);
+    alt_unit = make_label(170, 152, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_LEFT);
     lv_obj_set_width(alt_unit, 30);
     lv_label_set_text(alt_unit, "m");
 
