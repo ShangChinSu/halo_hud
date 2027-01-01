@@ -63,6 +63,39 @@ struct NavigationState {
     uint32_t seq = 0;
 };
 
+struct RideMetrics {
+    float distance = 0.0f;
+    uint32_t elapsed = 0;
+    float avg_speed = 0.0f;
+    float max_speed = 0.0f;
+    uint32_t rest_start_time_s = 0;
+    float rest_start_dist_m = 0.0f;
+    uint32_t rest_limit_min = 40;
+    uint32_t rest_limit_km = 15;
+
+    uint32_t rest_elapsed_s() const {
+        return elapsed >= rest_start_time_s ? elapsed - rest_start_time_s : 0;
+    }
+
+    float rest_dist_m() const {
+        return distance >= rest_start_dist_m ? distance - rest_start_dist_m : 0.0f;
+    }
+
+    void reset_rest() {
+        rest_start_time_s = elapsed;
+        rest_start_dist_m = distance;
+    }
+
+    void reset_trip() {
+        distance = 0.0f;
+        elapsed = 0;
+        avg_speed = 0.0f;
+        max_speed = 0.0f;
+        rest_start_time_s = 0;
+        rest_start_dist_m = 0.0f;
+    }
+};
+
 struct TelemetryState {
     MotionState motion;
     AttitudeState attitude;
@@ -71,4 +104,5 @@ struct TelemetryState {
     TripState trip;
     BikeState bike;
     NavigationState navigation;
+    RideMetrics ride;
 };

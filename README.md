@@ -32,7 +32,7 @@ The runner writes BMP snapshots to `build/ui-snapshots/`:
 - `attitude.bmp`
 - `gnss.bmp`
 - `trip-stats.bmp`
-- `timer.bmp`
+- `rest-reminder.bmp`
 - `clock.bmp`
 
 The default PlatformIO environments are `dev_all` and `headless_ui`, so a

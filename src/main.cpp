@@ -19,8 +19,8 @@
 #if HALO_PAGE_CLOCK
 #include "ui/ClockScreen.h"
 #endif
-#if HALO_PAGE_TIMER
-#include "ui/TimerScreen.h"
+#if HALO_PAGE_REST_REMINDER
+#include "ui/RestReminderScreen.h"
 #endif
 #include "ui/LvglDashboard.h"
 #if HALO_PAGE_ATTITUDE_INDICATOR
@@ -54,8 +54,8 @@ TripStatsScreen trip_stats_screen;
 #if HALO_PAGE_CLOCK
 ClockScreen clock_screen;
 #endif
-#if HALO_PAGE_TIMER
-TimerScreen timer_screen;
+#if HALO_PAGE_REST_REMINDER
+RestReminderScreen rest_reminder_screen;
 #endif
 #if HALO_PAGE_ATTITUDE_INDICATOR
 AttitudeIndicatorScreen attitude_indicator_screen;
@@ -164,14 +164,21 @@ void setup()
 #if HALO_PAGE_CLOCK
 	screen_manager.addScreen(&clock_screen);
 #endif
-#if HALO_PAGE_TIMER
-	screen_manager.addScreen(&timer_screen);
+#if HALO_PAGE_REST_REMINDER
+	screen_manager.addScreen(&rest_reminder_screen);
 #endif
 #if HALO_PAGE_ATTITUDE_INDICATOR
 	screen_manager.addScreen(&attitude_indicator_screen);
 #endif
 #if HALO_PAGE_GNSS
 	screen_manager.addScreen(&gnss_status_screen);
+#endif
+#if HALO_PAGE_TRIP_STATS
+	trip_stats_screen.setMetrics(&vehicle_metrics);
+	trip_stats_screen.setRideMetrics(&vehicle_metrics.ride);
+#endif
+#if HALO_PAGE_REST_REMINDER
+	rest_reminder_screen.setRideMetrics(&vehicle_metrics.ride);
 #endif
 	Serial.printf("[UI] %u screens loaded. Ready for swipe gestures.\n", screen_manager.getScreenCount());
 
@@ -218,6 +225,7 @@ void loop()
 		{
 			vehicle_metrics.max_speed_mps = vehicle_metrics.speed_mps;
 		}
+		vehicle_metrics.ride.max_speed = vehicle_metrics.max_speed_mps;
 	}
 	if (hil_active && telemetry.gnss.seq > 0)
 	{
@@ -248,6 +256,9 @@ void loop()
 		vehicle_metrics.trip_distance_km = telemetry.trip.distance_m / 1000.0f;
 		vehicle_metrics.moving_time_sec = telemetry.trip.elapsed_sec;
 		vehicle_metrics.has_trip_stats = true;
+		vehicle_metrics.ride.avg_speed = telemetry.trip.avg_speed_mps;
+		vehicle_metrics.ride.distance = telemetry.trip.distance_m;
+		vehicle_metrics.ride.elapsed = telemetry.trip.elapsed_sec;
 	}
 	if (hil_active && telemetry.bike.seq > 0)
 	{
@@ -272,11 +283,11 @@ void loop()
 		}
 	}
 
-	// 2. Background Rest / Hydration Timer (auto-switches to Timer page on alert)
-#if HALO_PAGE_TIMER
-	if (timer_screen.update())
+	// 2. Background Rest Reminder (auto-switches to Rest Reminder page on alert)
+#if HALO_PAGE_REST_REMINDER
+	if (rest_reminder_screen.update(vehicle_metrics))
 	{
-		Serial.println("[Timer] Reminder expired! Drink water / take a rest.");
+		Serial.println("[RestReminder] Reminder expired! Drink water / take a rest.");
 		screen_manager.setScreen(3);
 	}
 #endif

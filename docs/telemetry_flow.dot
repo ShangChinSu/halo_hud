@@ -25,7 +25,7 @@ NavigationPlan" color="#ea580c" fontcolor="#ea580c"]
 		dashboard [label=DashboardScreen]
 		trip_stats [label=TripStatsScreen]
 		clock [label=ClockScreen]
-		timer [label=TimerScreen]
+		rest_reminder [label=RestReminderScreen]
 		attitude_indicator [label=AttitudeIndicatorScreen]
 		gnss_status [label=GnssStatusScreen]
 	}

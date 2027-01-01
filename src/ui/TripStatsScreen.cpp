@@ -10,6 +10,7 @@ void TripStatsScreen::onEnter(Arduino_GFX* gfx)
     last_distance = -1.0f;
     last_elapsed = UINT32_MAX;
     last_cadence = 0xFFFF;
+    last_heart_rate = 0xFF;
     last_trip_available = false;
     last_speed_available = false;
     last_cadence_available = false;
@@ -18,6 +19,25 @@ void TripStatsScreen::onEnter(Arduino_GFX* gfx)
 
 void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bool force_redraw)
 {
+    if (reset_flash)
+    {
+        gfx->fillRect(50, 20, 140, 24, BLACK);
+        gfx->setTextColor(((millis() / 250) % 2) == 0 ? CYAN : 0xFFE0, BLACK);
+        gfx->setTextSize(2);
+        gfx->setCursor(55, 24);
+        gfx->print("TRIP STATS");
+    }
+
+    if (reset_flash && millis() >= reset_flash_until)
+    {
+        reset_flash = false;
+        gfx->fillRect(50, 20, 140, 24, BLACK);
+        gfx->setTextColor(0xFFE0, BLACK);
+        gfx->setTextSize(2);
+        gfx->setCursor(55, 24);
+        gfx->print("TRIP STATS");
+    }
+
     if (force_redraw)
     {
         gfx->fillScreen(BLACK);
@@ -131,12 +151,20 @@ void TripStatsScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, bo
         }
     }
 
-    if (force_redraw)
+    if (force_redraw || last_heart_rate != metrics.heart_rate_bpm)
     {
+        last_heart_rate = metrics.heart_rate_bpm;
         gfx->setTextColor(WHITE, BLACK);
         gfx->setTextSize(2);
         gfx->setCursor(45, 139);
-        gfx->print("--        ");
+        if (metrics.heart_rate_bpm > 0)
+        {
+            gfx->printf("%u bpm  ", metrics.heart_rate_bpm);
+        }
+        else
+        {
+            gfx->print("--        ");
+        }
     }
 }
 
@@ -146,5 +174,24 @@ void TripStatsScreen::handleGesture(TouchGesture gesture)
     if (gesture == TouchGesture::TAP)
     {
         Serial.println("[TripStatsScreen] TAP detected");
+    }
+    else if (gesture == TouchGesture::LONG_PRESS)
+    {
+        if (ride_metrics != nullptr)
+        {
+            ride_metrics->reset_trip();
+        }
+        if (vehicle_metrics != nullptr)
+        {
+            vehicle_metrics->trip_distance_km = 0.0f;
+            vehicle_metrics->moving_time_sec = 0;
+            vehicle_metrics->avg_speed_mps = 0.0f;
+            vehicle_metrics->max_speed_mps = 0.0f;
+            vehicle_metrics->has_trip_stats = true;
+            vehicle_metrics->has_speed = true;
+        }
+        reset_flash = true;
+        reset_flash_until = millis() + 800;
+        Serial.println("[TripStatsScreen] Trip stats reset");
     }
 }

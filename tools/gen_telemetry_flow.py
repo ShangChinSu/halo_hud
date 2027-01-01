@@ -33,7 +33,7 @@ SCREENS = (
     ("dashboard", "DashboardScreen"),
     ("trip_stats", "TripStatsScreen"),
     ("clock", "ClockScreen"),
-    ("timer", "TimerScreen"),
+    ("rest_reminder", "RestReminderScreen"),
     ("attitude_indicator", "AttitudeIndicatorScreen"),
     ("gnss_status", "GnssStatusScreen"),
 )

@@ -3,7 +3,7 @@
 #include "ui/GnssStatus.h"
 #include "ui/TripStatsScreen.h"
 #include "ui/ClockScreen.h"
-#include "ui/TimerScreen.h"
+#include "ui/RestReminderScreen.h"
 #include "metrics.h"
 
 #include <lvgl.h>
@@ -242,11 +242,11 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    Arduino_GFX timer_gfx;
-    TimerScreen timer;
-    timer.onEnter(&timer_gfx);
-    timer.render(&timer_gfx, metrics, true);
-    if (!writeBmp((output_dir / "timer.bmp").string().c_str(), timer_gfx.framebuffer))
+    Arduino_GFX rest_reminder_gfx;
+    RestReminderScreen rest_reminder;
+    rest_reminder.onEnter(&rest_reminder_gfx);
+    rest_reminder.render(&rest_reminder_gfx, metrics, true);
+    if (!writeBmp((output_dir / "rest-reminder.bmp").string().c_str(), rest_reminder_gfx.framebuffer))
     {
         return 1;
     }

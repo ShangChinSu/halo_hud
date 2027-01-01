@@ -167,6 +167,12 @@ bool TouchDriver::update()
             pending_gesture = TouchGesture::NONE;
         }
 
+        if ((now - touch_start_time) >= 2000 &&
+            pending_gesture == TouchGesture::NONE)
+        {
+            pending_gesture = TouchGesture::LONG_PRESS;
+        }
+
         // Latch any hardware gesture detected during the continuous swipe
         if (pending_gesture == TouchGesture::NONE && raw_gesture != 0)
         {

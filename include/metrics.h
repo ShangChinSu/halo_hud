@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "telemetry_state.h"
 
 
 /**
@@ -53,4 +54,8 @@ struct VehicleMetrics
     // System status
     uint8_t battery_percent = 100;
     bool is_recording = true;
+
+    // Shared bike ride/rest state. Keep protocol trip fields above synchronized
+    // with this state for reset and reminder calculations.
+    RideMetrics ride;
 };
