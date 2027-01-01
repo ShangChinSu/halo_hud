@@ -6,7 +6,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#ifdef HEADLESS_UI
+#include <stdlib.h>
+#else
 #include <esp_heap_caps.h>
+#endif
 
 namespace
 {
@@ -15,6 +19,9 @@ lv_disp_draw_buf_t draw_buf;
 lv_disp_drv_t display_driver;
 lv_color_t* buf1 = nullptr;
 lv_color_t* buf2 = nullptr;
+constexpr uint32_t HEADLESS_WIDTH = 240;
+constexpr uint32_t HEADLESS_HEIGHT = 240;
+uint16_t headless_framebuffer[HEADLESS_WIDTH * HEADLESS_HEIGHT] = {};
 
 lv_obj_t* dashboard_screen = nullptr;
 lv_obj_t* base_image = nullptr;
@@ -45,6 +52,21 @@ DashboardMode dashboard_mode =
 
 void flush_display(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_p)
 {
+#ifdef HEADLESS_UI
+    int32_t x1 = area->x1 < 0 ? 0 : area->x1;
+    int32_t y1 = area->y1 < 0 ? 0 : area->y1;
+    int32_t x2 = area->x2 >= HEADLESS_WIDTH ? HEADLESS_WIDTH - 1 : area->x2;
+    int32_t y2 = area->y2 >= HEADLESS_HEIGHT ? HEADLESS_HEIGHT - 1 : area->y2;
+    int32_t width = x2 - x1 + 1;
+    for (int32_t y = y1; y <= y2; y++)
+    {
+        for (int32_t x = x1; x <= x2; x++)
+        {
+            headless_framebuffer[y * HEADLESS_WIDTH + x] =
+                color_p[(y - y1) * width + (x - x1)].full;
+        }
+    }
+#else
     if (display_gfx)
     {
         int32_t x1 = area->x1 < 0 ? 0 : area->x1;
@@ -64,6 +86,7 @@ void flush_display(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_
     }
     /* Arduino_GFX's synchronous 16-bit bitmap path has completed before return.
        It is therefore safe to release this LVGL draw buffer. */
+#endif
     lv_disp_flush_ready(drv);
 }
 
@@ -106,10 +129,15 @@ void init(Arduino_GFX* gfx)
     display_gfx = gfx;
     lv_init();
 
+#ifdef HEADLESS_UI
+    buf1 = static_cast<lv_color_t*>(malloc(240 * 40 * sizeof(lv_color_t)));
+    buf2 = static_cast<lv_color_t*>(malloc(240 * 40 * sizeof(lv_color_t)));
+#else
     buf1 = static_cast<lv_color_t*>(heap_caps_malloc(240 * 40 * sizeof(lv_color_t),
                                                      MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     buf2 = static_cast<lv_color_t*>(heap_caps_malloc(240 * 40 * sizeof(lv_color_t),
                                                      MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+#endif
     if (buf1 == nullptr || buf2 == nullptr)
     {
         Serial.println("[LVGL] DMA draw buffer allocation failed!");
@@ -455,5 +483,12 @@ DashboardMode mode()
 {
     return dashboard_mode;
 }
+
+#ifdef HEADLESS_UI
+const uint16_t* headlessFramebuffer()
+{
+    return headless_framebuffer;
+}
+#endif
 
 }

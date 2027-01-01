@@ -1,6 +1,51 @@
 # Instruction
 ~/.platformio/penv/bin/pio pkg install
 
+## Headless LVGL UI rendering
+
+The PlatformIO executable may not be in your shell's `PATH`. This project
+uses the PlatformIO Core environment installed at
+`~/.platformio/penv/bin/pio`. You can add it permanently with:
+
+```sh
+echo 'export PATH="$HOME/.platformio/penv/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Then `pio --version` should work. Alternatively, run it directly:
+
+```sh
+~/.platformio/penv/bin/pio --version
+```
+
+Build and run the native 240x240 LVGL renderer:
+
+```sh
+pio run -e headless_ui
+pio run -t exec -e headless_ui
+```
+
+The runner writes BMP snapshots to `build/ui-snapshots/`:
+
+- `dashboard-bike.bmp`
+- `dashboard-drone.bmp`
+- `attitude.bmp`
+- `gnss.bmp`
+- `trip-stats.bmp`
+- `timer.bmp`
+- `clock.bmp`
+
+The default PlatformIO environments are `dev_all` and `headless_ui`, so a
+general VS Code **Build** command also builds the native runner and generates
+these snapshots automatically.
+
+An alternate output directory can be passed directly to the generated
+program:
+
+```sh
+.pio/build/headless_ui/program build/my-ui-snapshots
+```
+
 ## VehicleMetrics data-to-screen map
 
 `VehicleMetrics` is the shared UI data model in `include/metrics.h`. The

@@ -3,6 +3,7 @@
 #include <Arduino_GFX_Library.h>
 #include "hud_config.h"
 #include "metrics.h"
+#include <stdint.h>
 
 struct SpeedUiConfig
 {
@@ -26,4 +27,7 @@ void update(const VehicleMetrics& metrics);
 void setMode(DashboardMode mode);
 DashboardMode mode();
 SpeedUiConfig& config();
+#ifdef HEADLESS_UI
+const uint16_t* headlessFramebuffer();
+#endif
 }

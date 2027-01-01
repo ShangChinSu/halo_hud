@@ -38,6 +38,11 @@ jobs:
             - name: Build all environments
               run: pio run -e dev_all -e bike_hud -e drone_hud
 
+            - name: Build and run headless LVGL renderer
+              run: |
+                  pio run -e headless_ui
+                  pio run -t exec -e headless_ui
+
             - name: Regenerate telemetry sources
               run: python tools/compile_proto.py
 
