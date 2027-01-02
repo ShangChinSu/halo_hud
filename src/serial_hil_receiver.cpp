@@ -41,6 +41,8 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.motion.climb_rate_mps = message.payload.motion.climb_rate_mps;
         telemetry_state_.motion.alt_rel_m = message.payload.motion.alt_rel_m;
         telemetry_state_.motion.seq++;
+        received_motion_packet_ = true;
+        last_motion_update_ms_ = now;
         break;
     case bike_hud_TelemetryEnvelope_attitude_tag:
         telemetry_state_.attitude.qw = message.payload.attitude.qw;
@@ -136,4 +138,13 @@ bool SerialHilReceiver::isTimedOut() const
         return false;
     }
     return (millis() - last_update_ms_) >= timeout_ms_;
+}
+
+bool SerialHilReceiver::isMotionTimedOut() const
+{
+    if (!received_motion_packet_ || last_motion_update_ms_ == 0)
+    {
+        return true;
+    }
+    return (millis() - last_motion_update_ms_) >= timeout_ms_;
 }

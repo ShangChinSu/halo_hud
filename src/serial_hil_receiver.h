@@ -13,7 +13,9 @@ public:
     void update();
     const TelemetryState &getTelemetryState() const { return telemetry_state_; }
     bool hasReceivedPacket() const { return received_packet_; }
+    bool hasReceivedMotionPacket() const { return received_motion_packet_; }
     bool isTimedOut() const;
+    bool isMotionTimedOut() const;
     uint32_t timeoutMs() const { return timeout_ms_; }
     void setTimeoutMs(uint32_t timeout_ms) { timeout_ms_ = timeout_ms; }
 
@@ -27,5 +29,7 @@ private:
     size_t rx_length_;
     TelemetryState telemetry_state_;
     uint32_t last_update_ms_ = 0;
+    uint32_t last_motion_update_ms_ = 0;
     bool received_packet_;
+    bool received_motion_packet_ = false;
 };

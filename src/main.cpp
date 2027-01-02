@@ -76,7 +76,6 @@ SerialHilReceiver serial_hil_receiver(3000);
 
 // * Timing
 uint32_t last_ui_tick = 0;
-uint32_t last_sim_tick = 0;
 uint32_t last_wifi_retry_tick = 0;
 uint32_t last_lvgl_tick = 0;
 bool ntp_synced_on_connect = false;
@@ -246,6 +245,7 @@ void loop()
 	}
 	serial_hil_receiver.update();
 	bool hil_active = serial_hil_receiver.hasReceivedPacket() && !serial_hil_receiver.isTimedOut();
+	bool motion_active = serial_hil_receiver.hasReceivedMotionPacket() && !serial_hil_receiver.isMotionTimedOut();
 	const TelemetryState &telemetry = serial_hil_receiver.getTelemetryState();
 	if (hil_active && telemetry.attitude.seq > 0)
 	{
@@ -275,7 +275,7 @@ void loop()
 		vehicle_metrics.imu.dt_sec = telemetry.imu.dt_sec;
 		vehicle_metrics.imu.seq = telemetry.imu.seq;
 	}
-	if (hil_active && telemetry.motion.seq > 0)
+	if (motion_active && telemetry.motion.seq > 0)
 	{
 		vehicle_metrics.speed_mps = telemetry.motion.speed_mps;
 		vehicle_metrics.altitude_m = telemetry.motion.alt_rel_m;
@@ -385,22 +385,6 @@ void loop()
 	{
 		last_wifi_retry_tick = now;
 		wifi::retryConnect();
-	}
-
-	// 4. Telemetry update (1 Hz simulation to showcase live dashboard)
-	if (now - last_sim_tick >= 1000)
-	{
-		last_sim_tick = now;
-
-#if HALO_HUD_MODE != HALO_MODE_DRONE
-		if (vehicle_metrics.is_recording && !hil_active)
-		{
-			// Gentle speed oscillation between 23.0 and 27.5 km/h for visual feedback
-			static float phase = 0.0f;
-			phase += 0.1f;
-			vehicle_metrics.speed_mps = (25.0f + 2.5f * sinf(phase)) / 3.6f;
-		}
-#endif
 	}
 
 	// 3. UI Render (every 60ms ~ 16 FPS for smooth updates without flickering)
