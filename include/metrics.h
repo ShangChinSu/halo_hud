@@ -32,6 +32,7 @@ struct VehicleMetrics
         float gz_rps = 0.0f;
         float temp_c = 0.0f;
         float dt_sec = 0.0f;
+        uint32_t seq = 0;
     } imu;
 
     // GNSS readings

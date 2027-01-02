@@ -32,7 +32,9 @@ message Attitude {
 
 message NavigationPlan {
     float distance_to_go_m = 1;
-    uint32 remaining_waypoints = 2;
+	float waypoint_distance_m = 2;
+    uint32 remaining_waypoints = 3;
+	uint32 total_waypoints = 4;
 }
 
 message GnssStatus {

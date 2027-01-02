@@ -28,6 +28,7 @@ NavigationPlan" color="#ea580c" fontcolor="#ea580c"]
 		rest_reminder [label=RestReminderScreen]
 		attitude_indicator [label=AttitudeIndicatorScreen]
 		gnss_status [label=GnssStatusScreen]
+		imu_debug [label=ImuDebugScreen]
 	}
 	motion -> dashboard [label=speed_mps color="#2563eb" fontcolor="#2563eb"]
 	motion -> trip_stats [label=max_speed_mps color="#2563eb" fontcolor="#2563eb"]
@@ -42,4 +43,5 @@ NavigationPlan" color="#ea580c" fontcolor="#ea580c"]
 	trip -> trip_stats [label="avg_speed_mps, trip_distance_km, moving_time_sec" color="#db2777" fontcolor="#db2777"]
 	bike -> trip_stats [label=cadence_rpm color="#0891b2" fontcolor="#0891b2"]
 	navigation -> dashboard [label="distance_to_target_m, remaining_waypoints" color="#ea580c" fontcolor="#ea580c"]
+	imu -> imu_debug [label="imu.ax/ay/az/gx/gy/gz/temp/dt" color="#d97706" fontcolor="#d97706"]
 }

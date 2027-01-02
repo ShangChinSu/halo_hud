@@ -10,7 +10,7 @@
 class ScreenManager
 {
 public:
-    static constexpr size_t MAX_SCREENS = 6;
+    static constexpr size_t MAX_SCREENS = 7;
 
     explicit ScreenManager(Arduino_GFX* display);
 

@@ -36,6 +36,7 @@ SCREENS = (
     ("rest_reminder", "RestReminderScreen"),
     ("attitude_indicator", "AttitudeIndicatorScreen"),
     ("gnss_status", "GnssStatusScreen"),
+    ("imu_debug", "ImuDebugScreen"),
 )
 
 # Labels identify the VehicleMetrics values populated from the payload and read
@@ -55,6 +56,7 @@ FLOWS = (
     ("trip", "trip_stats", "avg_speed_mps, trip_distance_km, moving_time_sec"),
     ("bike", "trip_stats", "cadence_rpm"),
     ("navigation", "dashboard", "distance_to_target_m, remaining_waypoints"),
+    ("imu", "imu_debug", "imu.ax/ay/az/gx/gy/gz/temp/dt"),
 )
 
 

@@ -4,6 +4,7 @@
 #include "ui/TripStatsScreen.h"
 #include "ui/ClockScreen.h"
 #include "ui/RestReminderScreen.h"
+#include "ui/ImuDebugScreen.h"
 #include "metrics.h"
 
 #include <lvgl.h>
@@ -131,6 +132,26 @@ bool renderGnss(const char* name)
     return writeBmp(name, lvgl_dashboard::headlessFramebuffer());
 }
 
+bool renderImuDebug(const char* name)
+{
+    VehicleMetrics data;
+    data.imu.ax_mps2 = -0.1f;
+    data.imu.ay_mps2 = 0.3f;
+    data.imu.az_mps2 = 9.8f;
+    data.imu.gx_rps = 0.0f;
+    data.imu.gy_rps = 0.0f;
+    data.imu.gz_rps = 0.0f;
+    data.imu.temp_c = 32.0f;
+    data.imu.dt_sec = 0.010f;
+    data.imu.seq = 4829;
+
+    Arduino_GFX gfx;
+    ImuDebugScreen screen;
+    screen.onEnter(&gfx);
+    screen.render(&gfx, data, true);
+    return writeBmp(name, gfx.framebuffer);
+}
+
 bool renderGfx(const char* name, Arduino_GFX& gfx, void (*render)(Arduino_GFX*, const VehicleMetrics&))
 {
     VehicleMetrics metrics;
@@ -217,6 +238,11 @@ int main(int argc, char** argv)
 
     lvgl_gnss_status::init();
     if (!renderGnss((output_dir / "gnss.bmp").string().c_str()))
+    {
+        return 1;
+    }
+
+    if (!renderImuDebug((output_dir / "imu-debug.bmp").string().c_str()))
     {
         return 1;
     }

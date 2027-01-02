@@ -26,7 +26,9 @@ typedef struct _bike_hud_Attitude {
 
 typedef struct _bike_hud_NavigationPlan {
     float distance_to_go_m;
+    float waypoint_distance_m;
     uint32_t remaining_waypoints;
+    uint32_t total_waypoints;
 } bike_hud_NavigationPlan;
 
 typedef struct _bike_hud_GnssStatus {
@@ -88,7 +90,7 @@ extern "C" {
 #define bike_hud_TelemetryEnvelope_init_default  {0, {bike_hud_Kinematics_init_default}, 0}
 #define bike_hud_Kinematics_init_default         {0, 0, 0}
 #define bike_hud_Attitude_init_default           {0, 0, 0, 0}
-#define bike_hud_NavigationPlan_init_default     {0, 0}
+#define bike_hud_NavigationPlan_init_default     {0, 0, 0, 0}
 #define bike_hud_GnssStatus_init_default         {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_default          {0, 0, 0}
@@ -96,7 +98,7 @@ extern "C" {
 #define bike_hud_TelemetryEnvelope_init_zero     {0, {bike_hud_Kinematics_init_zero}, 0}
 #define bike_hud_Kinematics_init_zero            {0, 0, 0}
 #define bike_hud_Attitude_init_zero              {0, 0, 0, 0}
-#define bike_hud_NavigationPlan_init_zero        {0, 0}
+#define bike_hud_NavigationPlan_init_zero        {0, 0, 0, 0}
 #define bike_hud_GnssStatus_init_zero            {0, 0, 0, 0, 0, false, 0, false, 0, false, 0}
 #define bike_hud_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0, 0}
 #define bike_hud_TripStats_init_zero             {0, 0, 0}
@@ -111,7 +113,9 @@ extern "C" {
 #define bike_hud_Attitude_qy_tag                 3
 #define bike_hud_Attitude_qz_tag                 4
 #define bike_hud_NavigationPlan_distance_to_go_m_tag 1
-#define bike_hud_NavigationPlan_remaining_waypoints_tag 2
+#define bike_hud_NavigationPlan_waypoint_distance_m_tag 2
+#define bike_hud_NavigationPlan_remaining_waypoints_tag 3
+#define bike_hud_NavigationPlan_total_waypoints_tag 4
 #define bike_hud_GnssStatus_lat_deg_tag          1
 #define bike_hud_GnssStatus_lon_deg_tag          2
 #define bike_hud_GnssStatus_alt_msl_m_tag        3
@@ -179,7 +183,9 @@ X(a, STATIC,   SINGULAR, FLOAT,    qz,                4)
 
 #define bike_hud_NavigationPlan_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, FLOAT,    distance_to_go_m,   1) \
-X(a, STATIC,   SINGULAR, UINT32,   remaining_waypoints,   2)
+X(a, STATIC,   SINGULAR, FLOAT,    waypoint_distance_m,   2) \
+X(a, STATIC,   SINGULAR, UINT32,   remaining_waypoints,   3) \
+X(a, STATIC,   SINGULAR, UINT32,   total_waypoints,   4)
 #define bike_hud_NavigationPlan_CALLBACK NULL
 #define bike_hud_NavigationPlan_DEFAULT NULL
 
@@ -246,7 +252,7 @@ extern const pb_msgdesc_t bike_hud_BikeSensors_msg;
 #define bike_hud_GnssStatus_size                 50
 #define bike_hud_ImuSample_size                  40
 #define bike_hud_Kinematics_size                 15
-#define bike_hud_NavigationPlan_size             11
+#define bike_hud_NavigationPlan_size             22
 #define bike_hud_TelemetryEnvelope_size          58
 #define bike_hud_TripStats_size                  16
 

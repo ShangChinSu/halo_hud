@@ -6,7 +6,6 @@ be provided separately by tools/bike_sim_bridge.py when that tool is added.
 
 from __future__ import annotations
 
-import argparse
 import glob
 import math
 import signal
@@ -165,7 +164,17 @@ class ESP32SerialClient:
         bike.bike.ble_connected = bool(ble_connected)
         self._send_envelope(bike)
 
-    def send_imu(self, ax: float, ay: float, az: float, gx: float, gy: float, gz: float,) -> None:
+    def send_imu(
+        self,
+        ax: float,
+        ay: float,
+        az: float,
+        gx: float,
+        gy: float,
+        gz: float,
+        temp_c: float = 32.0,
+        dt_sec: float = 0.010,
+    ) -> None:
         envelope = telemetry_pb2.TelemetryEnvelope()
         imu = envelope.imu
         imu.ax_mps2 = self._finite("ax", ax)
@@ -174,6 +183,8 @@ class ESP32SerialClient:
         imu.gx_rps = self._finite("gx", gx)
         imu.gy_rps = self._finite("gy", gy)
         imu.gz_rps = self._finite("gz", gz)
+        imu.temp_c = self._finite("temp_c", temp_c)
+        imu.dt_sec = self._finite("dt_sec", dt_sec)
         self._send_envelope(envelope)
 
     def send_attitude(self, roll_deg: float, pitch_deg: float, yaw_deg: float,) -> None:
@@ -222,10 +233,6 @@ class MockRider(ESP32SerialClient):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Send telemetry protobuf frames to the ESP32.")
-    parser.add_argument("--trip-stats-test", action="store_true", help="send changing speed, trip, and cadence values for the TripStatsScreen",)
-    args = parser.parse_args()
-
     stop = False
 
     def request_stop(_signum, _frame) -> None:
@@ -238,24 +245,6 @@ def main() -> None:
     try:
         with MockRider() as client:
             print(f"Connected to {client.port} at {client.baudrate} baud")
-            if args.trip_stats_test:
-                print("TripStats test active: values update every 2 seconds; Ctrl+C to stop.")
-                samples = (
-                    (12.0, 10.0, 0.25, 30, 60.0),
-                    (24.0, 15.0, 0.50, 60, 75.0),
-                    (18.0, 16.0, 0.75, 90, 90.0),
-                )
-                sample_index = 0
-                while not stop:
-                    speed, avg_speed, distance, elapsed, cadence = samples[sample_index]
-                    client.send_bike_telemetry(
-                        speed, avg_speed, distance, elapsed, cadence, True,
-                        100.0 + 25.0 * (sample_index - 1),
-                    )
-                    sample_index = (sample_index + 1) % len(samples)
-                    time.sleep(2.0)
-                return
-
             start = time.monotonic()
             next_tick = start
             distance = 0.0
@@ -275,7 +264,16 @@ def main() -> None:
                     distance_to_go_m += 1225.0
                 remaining_waypoints = max(0, 7 - int(elapsed / 49.0) % 8)
                 client.send_navigation(distance_to_go_m, remaining_waypoints)
-                client.send_imu(0.1, 0.2, 9.8, 0.01, 0.02, 0.03)
+                client.send_imu(
+                    ax=12.0 * math.sin(phase * 1.1) + 4.0 * math.sin(phase * 3.7),
+                    ay=9.0 * math.sin(phase * 0.8) + 3.0 * math.sin(phase * 2.9),
+                    az=9.8 + 8.0 * math.sin(phase * 1.4) + 2.0 * math.sin(phase * 4.1),
+                    gx=4.0 * math.sin(phase * 1.3) + 1.0 * math.sin(phase * 4.3),
+                    gy=3.5 * math.sin(phase * 1.1) + 1.0 * math.sin(phase * 3.8),
+                    gz=4.5 * math.sin(phase * 0.9) + 0.8 * math.sin(phase * 3.2),
+                    temp_c=32.4 + 3.0 * math.sin(phase * 0.25),
+                    dt_sec=0.010,
+                )
                 client.send_attitude(18.0 * math.sin(phase), 8.0 * math.sin(phase * 0.5), elapsed * 12.0,)
                 fix_states = (
                     (0, 0, 99.99),

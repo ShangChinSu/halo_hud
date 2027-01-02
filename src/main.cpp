@@ -29,6 +29,9 @@
 #if HALO_PAGE_GNSS
 #include "ui/GnssStatus.h"
 #endif
+#if HALO_PAGE_IMU_DEBUG
+#include "ui/ImuDebugScreen.h"
+#endif
 
 #include <math.h>
 #include "serial_hil_receiver.h"
@@ -62,6 +65,9 @@ AttitudeIndicatorScreen attitude_indicator_screen;
 #endif
 #if HALO_PAGE_GNSS
 GnssStatusScreen gnss_status_screen;
+#endif
+#if HALO_PAGE_IMU_DEBUG
+ImuDebugScreen imu_debug_screen;
 #endif
 
 // * Telemetry State
@@ -173,6 +179,9 @@ void setup()
 #if HALO_PAGE_GNSS
 	screen_manager.addScreen(&gnss_status_screen);
 #endif
+#if HALO_PAGE_IMU_DEBUG
+	screen_manager.addScreen(&imu_debug_screen);
+#endif
 #if HALO_PAGE_TRIP_STATS
 	trip_stats_screen.setMetrics(&vehicle_metrics);
 	trip_stats_screen.setRideMetrics(&vehicle_metrics.ride);
@@ -226,6 +235,7 @@ void loop()
 		vehicle_metrics.imu.gz_rps = telemetry.imu.gz_rps;
 		vehicle_metrics.imu.temp_c = telemetry.imu.temp_c;
 		vehicle_metrics.imu.dt_sec = telemetry.imu.dt_sec;
+		vehicle_metrics.imu.seq = telemetry.imu.seq;
 	}
 	if (hil_active && telemetry.motion.seq > 0)
 	{
@@ -306,6 +316,7 @@ void loop()
 	// 2. Poll IMU sensor if available (10 Hz update)
 	if (imu.isConnected() && !hil_active)
 	{
+		static uint32_t local_imu_seq = 0;
 		imu.update();
 		vehicle_metrics.grade_percent = imu.getGradePercent();
 		vehicle_metrics.pitch_deg     = imu.getPitchDeg();
@@ -319,6 +330,7 @@ void loop()
 		vehicle_metrics.imu.gz_rps    = imu.getGyroZRps();
 		vehicle_metrics.imu.temp_c    = imu.getTemperatureC();
 		vehicle_metrics.imu.dt_sec    = imu.getDtSec();
+		vehicle_metrics.imu.seq       = ++local_imu_seq;
 	}
 
 	// 3. Handle background WiFi retry / SNTP trigger upon connect
