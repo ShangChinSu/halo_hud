@@ -45,6 +45,11 @@ them as the `halo-hud-ui-snapshots` artifact. Open the completed workflow run
 and download that artifact to inspect all screen results. PNG exports use a
 circular 240 x 240 halo mask, with pixels outside the screen made transparent.
 
+After any UI or shared rendering change, verify every generated screen snapshot,
+not only the affected screen. Inspect both the BMP and PNG sets and confirm the
+circular halo clipping remains intact. A single-screen layout change must not
+unintentionally alter or obscure any of the other screens.
+
 After a successful push to `main`, the workflow also publishes a browser-ready
 snapshot gallery to GitHub Pages. The gallery URL is:
 

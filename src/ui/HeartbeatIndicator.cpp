@@ -4,7 +4,7 @@ namespace
 {
 constexpr lv_coord_t HEARTBEAT_X = 178;
 constexpr lv_coord_t HEARTBEAT_Y = 56;
-constexpr lv_coord_t HEARTBEAT_SIZE = 8;
+constexpr lv_coord_t HEARTBEAT_SIZE = 12;
 }
 
 namespace ui

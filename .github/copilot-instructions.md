@@ -55,6 +55,8 @@ and visually reviewed through the resulting BMP/PNG snapshots.
 ## Validation expectations
 
 - For firmware changes, run the smallest relevant PlatformIO environment, then the combined environment when practical.
-- For UI changes, run `headless_ui` and inspect the affected snapshots.
+- For any UI or shared rendering change, run `headless_ui` and verify every generated screen snapshot, not only the directly affected screen.
+- After rendering, inspect all BMP and PNG snapshots under `build/ui-snapshots/` and confirm the circular halo clip/black BMP and transparent PNG outside the 240x240 circle are unchanged.
+- When changing an individual screen layout or behavior, compare it with the same snapshot before and after the change and verify no other screen changed unintentionally.
 - For bridge or Python changes, use the existing Python environment and targeted scripts under `tools/`.
 - Do not claim a build or test passed unless the command was actually run successfully.
