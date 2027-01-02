@@ -57,4 +57,8 @@ HIL telemetry can replace this path while it is active. In that case,
 - Tune or replace the complementary filter.
 - Verify sign conventions against the screen's pitch and roll definitions.
 - Define behavior for lost I2C reads and invalid sensor samples.
-- Add calibration persistence if drift or mounting offsets are stable.
+- **Before final release:** Persist `ImuCalibration` in ESP32 NVM.
+  - Load accel, gyro, and optional mag parameters during `setup()`.
+  - Save parameters after Ellipsoid Fitting calibration completes.
+  - Validate stored data and fall back to the pass-through defaults on missing,
+    invalid, or incompatible calibration data.

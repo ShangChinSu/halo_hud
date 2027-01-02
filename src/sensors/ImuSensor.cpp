@@ -151,6 +151,24 @@ void ImuSensor::update()
         return;
     }
 
+    // Apply the reserved Ellipsoid Fitting calibration parameters before
+    // attitude estimation. Default values are pass-through.
+    float raw_accel[3] = {ax, ay, az};
+    float calibrated_accel[3] = {0.0f, 0.0f, 0.0f};
+    calibration.accel.apply(raw_accel, calibrated_accel);
+    ax = calibrated_accel[0];
+    ay = calibrated_accel[1];
+    az = calibrated_accel[2];
+
+    float raw_gyro[3] = {gx_rps, gy_rps, gz_rps};
+    float calibrated_gyro[3] = {0.0f, 0.0f, 0.0f};
+    calibration.gyro.apply(raw_gyro, calibrated_gyro);
+    gx_rps = calibrated_gyro[0];
+    gy_rps = calibrated_gyro[1];
+    gz_rps = calibrated_gyro[2];
+
+    // Reserved for a future magnetometer: calibration.mag.apply(mx, my, mz).
+
     // Compute total acceleration magnitude
     accel_mag = sqrtf(ax * ax + ay * ay + az * az);
 

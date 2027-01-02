@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "sensors/ISensor.h"
+#include "sensors/ImuCalibration.h"
 
 
 enum class ImuType
@@ -38,6 +39,18 @@ public:
     float getTemperatureC() const { return temperature_c; }
     float getDtSec() const { return dt_sec; }
     bool isMoving() const { return moving; }
+
+    ImuCalibration calibration;
+
+    void setCalibration(const ImuCalibration& calibration_params)
+    {
+        calibration = calibration_params;
+    }
+
+    const ImuCalibration& getCalibration() const
+    {
+        return calibration;
+    }
 
     ImuType getType() const { return detected_type; }
     const char* getTypeName() const;

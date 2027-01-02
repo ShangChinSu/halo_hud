@@ -154,6 +154,44 @@ void setup()
 	if (imu.begin())
 	{
 		Serial.printf("[IMU] %s detected & initialized!\n", imu.getTypeName());
+
+		// TODO: Replace these pass-through Ellipsoid Fitting calibration values
+		// after IMU calibration. Values are applied in ImuSensor::update()
+		// before the attitude-estimation method.
+		ImuCalibration calibration = imu.getCalibration();
+
+		// Accelerometer calibration (bias in g, scale matrix dimensionless).
+		calibration.accel.bias[0] = 0.0f;
+		calibration.accel.bias[1] = 0.0f;
+		calibration.accel.bias[2] = 0.0f;
+		calibration.accel.scale_mat[0][0] = 1.0f;
+		calibration.accel.scale_mat[0][1] = 0.0f;
+		calibration.accel.scale_mat[0][2] = 0.0f;
+		calibration.accel.scale_mat[1][0] = 0.0f;
+		calibration.accel.scale_mat[1][1] = 1.0f;
+		calibration.accel.scale_mat[1][2] = 0.0f;
+		calibration.accel.scale_mat[2][0] = 0.0f;
+		calibration.accel.scale_mat[2][1] = 0.0f;
+		calibration.accel.scale_mat[2][2] = 1.0f;
+
+		// Gyroscope calibration (bias in radians/second, scale matrix dimensionless).
+		calibration.gyro.bias[0] = 0.0f;
+		calibration.gyro.bias[1] = 0.0f;
+		calibration.gyro.bias[2] = 0.0f;
+		calibration.gyro.scale_mat[0][0] = 1.0f;
+		calibration.gyro.scale_mat[0][1] = 0.0f;
+		calibration.gyro.scale_mat[0][2] = 0.0f;
+		calibration.gyro.scale_mat[1][0] = 0.0f;
+		calibration.gyro.scale_mat[1][1] = 1.0f;
+		calibration.gyro.scale_mat[1][2] = 0.0f;
+		calibration.gyro.scale_mat[2][0] = 0.0f;
+		calibration.gyro.scale_mat[2][1] = 0.0f;
+		calibration.gyro.scale_mat[2][2] = 1.0f;
+
+		// TODO: Before final release, load the calibrated parameters from NVM
+		// and save them after Ellipsoid Fitting calibration completes.
+		// Keep the pass-through defaults until valid persisted parameters exist.
+		imu.setCalibration(calibration);
 	}
 	else
 	{
