@@ -19,7 +19,7 @@ void GnssStatusScreen::render(Arduino_GFX* gfx, const VehicleMetrics& metrics, b
     data.has_heading = metrics.gnss.has_heading;
     data.satellites = metrics.gnss.satellites;
     data.fix_type = metrics.gnss.fix_type;
-    data.telemetry_connected = metrics.telemetry_connected;
+    data.telemetry_connected = metrics.gnss.telemetry_connected;
     data.heartbeat_seq = metrics.heartbeat_seq;
     lvgl_gnss_status::update(data);
 }

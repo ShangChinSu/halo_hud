@@ -250,8 +250,12 @@ void loop()
 	uint32_t last_packet_ms = serial_hil_receiver.lastPacketUpdateMs();
 	bool heartbeat_active = serial_hil_receiver.hasReceivedPacket() &&
 	                        last_packet_ms != 0 &&
-	                        (now - last_packet_ms) < 1800;
+	                        (now - last_packet_ms) < serial_hil_receiver.connectionTimeoutMs();
 	vehicle_metrics.telemetry_connected = heartbeat_active;
+	vehicle_metrics.gnss.telemetry_connected =
+	    telemetry.gnss.seq > 0 && !serial_hil_receiver.isGnssTimedOut();
+	vehicle_metrics.attitude_telemetry_connected =
+	    telemetry.attitude.seq > 0 && !serial_hil_receiver.isAttitudeTimedOut();
 	vehicle_metrics.heartbeat_seq = telemetry.motion.seq +
 	                                telemetry.attitude.seq +
 	                                telemetry.gnss.seq +

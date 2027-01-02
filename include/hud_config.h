@@ -1,5 +1,7 @@
 #pragma once
 
+#define HALO_CONNECTION_TIMEOUT_MS 1800
+
 #define HALO_MODE_ALL 0
 #define HALO_MODE_BIKE 1
 #define HALO_MODE_DRONE 2

@@ -50,6 +50,7 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.attitude.qy = message.payload.attitude.qy;
         telemetry_state_.attitude.qz = message.payload.attitude.qz;
         telemetry_state_.attitude.seq++;
+        last_attitude_update_ms_ = now;
         break;
     case bike_hud_TelemetryEnvelope_gnss_tag:
         telemetry_state_.gnss.lat_deg = message.payload.gnss.lat_deg;
@@ -64,6 +65,7 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.gnss.has_speed_mps = message.payload.gnss.has_speed_mps;
         telemetry_state_.gnss.speed_mps = message.payload.gnss.speed_mps;
         telemetry_state_.gnss.seq++;
+        last_gnss_update_ms_ = now;
         break;
     case bike_hud_TelemetryEnvelope_imu_tag:
         telemetry_state_.imu.ax_mps2 = message.payload.imu.ax_mps2;
@@ -147,4 +149,22 @@ bool SerialHilReceiver::isMotionTimedOut() const
         return true;
     }
     return (millis() - last_motion_update_ms_) >= timeout_ms_;
+}
+
+bool SerialHilReceiver::isGnssTimedOut() const
+{
+    if (telemetry_state_.gnss.seq == 0 || last_gnss_update_ms_ == 0)
+    {
+        return true;
+    }
+    return (millis() - last_gnss_update_ms_) >= connection_timeout_ms_;
+}
+
+bool SerialHilReceiver::isAttitudeTimedOut() const
+{
+    if (telemetry_state_.attitude.seq == 0 || last_attitude_update_ms_ == 0)
+    {
+        return true;
+    }
+    return (millis() - last_attitude_update_ms_) >= connection_timeout_ms_;
 }

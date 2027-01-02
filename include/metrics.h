@@ -21,6 +21,7 @@ struct VehicleMetrics
     float roll_deg = 0.0f;
     float heading_deg = 0.0f;
     float altitude_m = 0.0f;
+    bool attitude_telemetry_connected = false;
 
     // Latest local or HIL IMU sample
     struct {
@@ -48,6 +49,7 @@ struct VehicleMetrics
         bool has_heading = false;
         uint32_t satellites = 0;
         uint32_t fix_type = 0;
+        bool telemetry_connected = false;
     } gnss;
 
     // Trip aggregated statistics
