@@ -1,4 +1,5 @@
 #include "ui/GnssStatus.h"
+#include "ui/HeartbeatIndicator.h"
 
 #include <lvgl.h>
 #include <math.h>
@@ -24,6 +25,7 @@ lv_obj_t* alt_unit = nullptr;
 lv_obj_t* speed_unit = nullptr;
 lv_obj_t* ticks[72] = {};
 lv_obj_t* cardinals[4] = {};
+lv_obj_t* heartbeat_line = nullptr;
 lv_point_t tick_points[72][2];
 bool initialized = false;
 GnssStatusUiConfig ui_config;
@@ -144,6 +146,8 @@ void create_screen()
     lv_obj_set_style_border_width(fix_label, 2, 0);
     lv_obj_set_style_radius(fix_label, 6, 0);
     lv_obj_set_style_pad_ver(fix_label, 3, 0);
+
+    heartbeat_line = ui::createHeartbeatIndicator(screen);
 
     satellites_label = make_label(84, 74, &lv_font_montserrat_20, 0xBFC9C4, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(satellites_label, 38);
@@ -298,6 +302,8 @@ void update(const GnssStatusData& data)
 {
     if (!screen) init();
     if (!screen) return;
+
+    ui::updateHeartbeatIndicator(heartbeat_line, data.telemetry_connected, data.heartbeat_seq);
 
     update_compass(data.has_heading ? data.heading_deg : 0.0f);
     lv_label_set_text(fix_label, fix_text(data.fix_type));

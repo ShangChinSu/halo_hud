@@ -15,6 +15,8 @@ void AttitudeIndicatorScreen::render(Arduino_GFX* gfx, const VehicleMetrics& met
     data.heading_deg = metrics.heading_deg;
     data.alt_m = metrics.altitude_m;
     data.spd_mps = metrics.speed_mps;
+    data.telemetry_connected = metrics.telemetry_connected;
+    data.heartbeat_seq = metrics.heartbeat_seq;
     lvgl_attitude_indicator::update(data);
 }
 

@@ -67,6 +67,8 @@ struct VehicleMetrics
     // System status
     uint8_t battery_percent = 100;
     bool is_recording = true;
+    bool telemetry_connected = false;
+    uint32_t heartbeat_seq = 0;
 
     // Shared bike ride/rest state. Keep protocol trip fields above synchronized
     // with this state for reset and reminder calculations.

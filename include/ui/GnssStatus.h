@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/IScreen.h"
+#include <stdint.h>
 
 struct GnssStatusData
 {
@@ -15,6 +16,8 @@ struct GnssStatusData
     bool has_heading = false;
     uint32_t satellites = 14;
     uint32_t fix_type = 3;
+    bool telemetry_connected = false;
+    uint32_t heartbeat_seq = 0;
 };
 
 struct GnssStatusUiConfig

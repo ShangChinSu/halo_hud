@@ -1,5 +1,6 @@
 #include "ui/AttitudeIndicator.h"
 #include "ui/LvglDashboard.h"
+#include "ui/HeartbeatIndicator.h"
 
 #include <lvgl.h>
 #include <math.h>
@@ -31,6 +32,7 @@ AttitudeIndicatorData mock_data;
 bool have_last_data = false;
 char last_alt_text[16] = {};
 char last_spd_text[16] = {};
+lv_obj_t* heartbeat_line = nullptr;
 
 lv_point_t line_points_2[2];
 lv_point_t horizon_points[2];
@@ -315,6 +317,8 @@ void create_screen()
     lv_obj_set_pos(spd_unit, 48, 130);
     lv_label_set_text(spd_unit, "m/s");
 
+    heartbeat_line = ui::createHeartbeatIndicator(attitude_indicator_screen);
+
     initialized = true;
 }
 }
@@ -322,6 +326,7 @@ void create_screen()
 void update_attitude_indicator(const AttitudeIndicatorData& data)
 {
     if (!initialized) return;
+    ui::updateHeartbeatIndicator(heartbeat_line, data.telemetry_connected, data.heartbeat_seq);
     AttitudeIndicatorData safe = data;
     if (!isfinite(safe.roll_deg)) safe.roll_deg = 0.0f;
     if (!isfinite(safe.pitch_deg)) safe.pitch_deg = 0.0f;

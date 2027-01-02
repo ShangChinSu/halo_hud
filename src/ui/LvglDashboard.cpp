@@ -1,6 +1,7 @@
 #include "ui/LvglDashboard.h"
 #include "ui/speed_base_image.h"
 #include "ui/AttitudeIndicator.h"
+#include "ui/HeartbeatIndicator.h"
 
 #include <lvgl.h>
 #include <stdio.h>
@@ -37,6 +38,7 @@ lv_obj_t* target_digits[4] = {};
 lv_obj_t* target_unit_label = nullptr;
 lv_obj_t* wp_prefix_label = nullptr;
 lv_obj_t* wp_digits[2] = {};
+lv_obj_t* heartbeat_line = nullptr;
 
 SpeedUiConfig ui_config;
 bool initialized = false;
@@ -200,6 +202,8 @@ void init(Arduino_GFX* gfx)
     lv_obj_align(fix_label, LV_ALIGN_TOP_MID, 0, 32);
     lv_label_set_text(fix_label, "NO FIX");
 
+    heartbeat_line = ui::createHeartbeatIndicator(dashboard_screen);
+
     for (lv_coord_t i = 0; i < 5; i++)
     {
         speed_digits[i] = lv_label_create(dashboard_screen);
@@ -328,6 +332,9 @@ void hide()
 void update(const VehicleMetrics& metrics)
 {
     if (!initialized) return;
+
+    lv_obj_align(fix_label, LV_ALIGN_TOP_MID, 0, 32);
+    ui::updateHeartbeatIndicator(heartbeat_line, metrics.telemetry_connected, metrics.heartbeat_seq);
 
     if (last_fix_type != metrics.gnss.fix_type)
     {

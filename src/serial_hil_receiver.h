@@ -16,6 +16,7 @@ public:
     bool hasReceivedMotionPacket() const { return received_motion_packet_; }
     bool isTimedOut() const;
     bool isMotionTimedOut() const;
+    uint32_t lastPacketUpdateMs() const { return last_update_ms_; }
     uint32_t timeoutMs() const { return timeout_ms_; }
     void setTimeoutMs(uint32_t timeout_ms) { timeout_ms_ = timeout_ms; }
 

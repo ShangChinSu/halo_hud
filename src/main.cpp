@@ -247,6 +247,18 @@ void loop()
 	bool hil_active = serial_hil_receiver.hasReceivedPacket() && !serial_hil_receiver.isTimedOut();
 	bool motion_active = serial_hil_receiver.hasReceivedMotionPacket() && !serial_hil_receiver.isMotionTimedOut();
 	const TelemetryState &telemetry = serial_hil_receiver.getTelemetryState();
+	uint32_t last_packet_ms = serial_hil_receiver.lastPacketUpdateMs();
+	bool heartbeat_active = serial_hil_receiver.hasReceivedPacket() &&
+	                        last_packet_ms != 0 &&
+	                        (now - last_packet_ms) < 1800;
+	vehicle_metrics.telemetry_connected = heartbeat_active;
+	vehicle_metrics.heartbeat_seq = telemetry.motion.seq +
+	                                telemetry.attitude.seq +
+	                                telemetry.gnss.seq +
+	                                telemetry.imu.seq +
+	                                telemetry.trip.seq +
+	                                telemetry.bike.seq +
+	                                telemetry.navigation.seq;
 	if (hil_active && telemetry.attitude.seq > 0)
 	{
 		const float qw = telemetry.attitude.qw;

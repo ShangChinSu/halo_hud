@@ -107,6 +107,8 @@ bool renderAttitude(const char* name)
     data.heading_deg = 225.0f;
     data.alt_m = 1234.0f;
     data.spd_mps = 18.2f;
+    data.telemetry_connected = true;
+    data.heartbeat_seq = 4829;
     lvgl_attitude_indicator::update(data);
     runLvglTicks();
     return writeBmp(name, lvgl_dashboard::headlessFramebuffer());
@@ -127,6 +129,8 @@ bool renderGnss(const char* name)
     data.has_heading = true;
     data.satellites = 14;
     data.fix_type = 3;
+    data.telemetry_connected = true;
+    data.heartbeat_seq = 4829;
     lvgl_gnss_status::update(data);
     runLvglTicks();
     return writeBmp(name, lvgl_dashboard::headlessFramebuffer());
@@ -210,6 +214,8 @@ int main(int argc, char** argv)
     bike.avg_speed_mps = 18.7f / 3.6f;
     bike.trip_distance_km = 42.18f;
     bike.gnss.fix_type = 3;
+    bike.telemetry_connected = true;
+    bike.heartbeat_seq = 4829;
 
     if (!renderDashboard((output_dir / "dashboard-bike.bmp").string().c_str(),
                          DashboardMode::Bike, bike))
@@ -223,6 +229,8 @@ int main(int argc, char** argv)
     drone.has_navigation = true;
     drone.distance_to_target_m = 1250.0f;
     drone.remaining_waypoints = 7;
+    drone.telemetry_connected = true;
+    drone.heartbeat_seq = 4829;
 
     if (!renderDashboard((output_dir / "dashboard-drone.bmp").string().c_str(),
                          DashboardMode::UAV, drone))
