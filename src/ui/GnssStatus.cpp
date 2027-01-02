@@ -138,7 +138,7 @@ void create_screen()
         lv_label_set_text(cardinals[i], cardinal_names[i]);
     }
 
-    fix_label = make_label(72, 42, &lv_font_montserrat_20, 0x20FF7A, LV_TEXT_ALIGN_CENTER);
+    fix_label = make_label(72, 32, &lv_font_montserrat_20, 0x20FF7A, LV_TEXT_ALIGN_CENTER);
     lv_obj_set_width(fix_label, 96);
     lv_obj_set_style_bg_color(fix_label, lv_color_hex(0x003A1D), 0);
     lv_obj_set_style_bg_opa(fix_label, LV_OPA_COVER, 0);
@@ -149,12 +149,12 @@ void create_screen()
 
     heartbeat_line = ui::createHeartbeatIndicator(screen);
 
-    satellites_label = make_label(84, 74, &lv_font_montserrat_20, 0xBFC9C4, LV_TEXT_ALIGN_RIGHT);
+    satellites_label = make_label(84, 68, &lv_font_montserrat_20, 0xBFC9C4, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(satellites_label, 38);
     lv_label_set_long_mode(satellites_label, LV_LABEL_LONG_CLIP);
     lv_label_set_text(satellites_label, "SAT");
     for (int i = 0; i < 2; i++)
-        satellite_digits[i] = make_digit(126 + i * 12, 74, &lv_font_montserrat_20, 0xBFC9C4);
+        satellite_digits[i] = make_digit(126 + i * 12, 68, &lv_font_montserrat_20, 0xBFC9C4);
 
     lat_value = make_label(35, 102, &lv_font_montserrat_16, 0xFFFFFF, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(lat_value, 40);
@@ -180,20 +180,20 @@ void create_screen()
     lv_obj_set_width(alt_unit, 30);
     lv_label_set_text(alt_unit, "m");
 
-    hdop_label = make_label(59, 178, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    hdop_label = make_label(59, 184, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(hdop_label, 54);
     lv_label_set_long_mode(hdop_label, LV_LABEL_LONG_CLIP);
     lv_label_set_text(hdop_label, "HDOP");
     for (int i = 0; i < 5; i++)
-        hdop_digits[i] = make_digit(117 + i * 12, 178, &lv_font_montserrat_14, 0xD4D8DF);
+        hdop_digits[i] = make_digit(117 + i * 12, 184, &lv_font_montserrat_14, 0xD4D8DF);
 
-    speed_label = make_label(24, 198, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
+    speed_label = make_label(24, 204, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_width(speed_label, 54);
     lv_label_set_long_mode(speed_label, LV_LABEL_LONG_CLIP);
     lv_label_set_text(speed_label, "SPD");
     for (int i = 0; i < 5; i++)
-        speed_digits[i] = make_digit(84 + i * 12, 198, &lv_font_montserrat_14, 0xD4D8DF);
-    speed_unit = make_label(146, 198, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_LEFT);
+        speed_digits[i] = make_digit(84 + i * 12, 204, &lv_font_montserrat_14, 0xD4D8DF);
+    speed_unit = make_label(146, 204, &lv_font_montserrat_14, 0xD4D8DF, LV_TEXT_ALIGN_LEFT);
     lv_obj_set_width(speed_unit, 60);
     lv_label_set_text(speed_unit, "km/h");
 
