@@ -96,7 +96,6 @@ def main():
             height: auto;
             margin: 0 auto;
             image-rendering: pixelated;
-            clip-path: circle(50% at 50% 50%);
         }}
     </style>
 </head>
