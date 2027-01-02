@@ -58,10 +58,11 @@ def main():
         h1 {{ margin-bottom: 8px; }}
         .grid {{
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(274px, 1fr));
             gap: 20px;
         }}
         .card {{
+            box-sizing: border-box;
             padding: 16px;
             border: 1px solid #394047;
             border-radius: 10px;
