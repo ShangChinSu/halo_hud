@@ -151,7 +151,15 @@ jobs:
                   python -m pip install platformio
                   pio run -e headless_ui
                   python tools/bmp_to_png.py build/ui-snapshots
-                  python tools/create_ui_gallery.py build/ui-snapshots/png
+
+            - name: Download firmware artifact
+              uses: actions/download-artifact@v5
+              with:
+                  name: halo-hud-firmware
+                  path: dist
+
+            - name: Create UI snapshot gallery
+              run: python tools/create_ui_gallery.py build/ui-snapshots/png dist
 
             - name: Configure GitHub Pages
               uses: actions/configure-pages@v5
