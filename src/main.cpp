@@ -247,15 +247,9 @@ void loop()
 	bool hil_active = serial_hil_receiver.hasReceivedPacket() && !serial_hil_receiver.isTimedOut();
 	bool motion_active = serial_hil_receiver.hasReceivedMotionPacket() && !serial_hil_receiver.isMotionTimedOut();
 	const TelemetryState &telemetry = serial_hil_receiver.getTelemetryState();
-	uint32_t last_packet_ms = serial_hil_receiver.lastPacketUpdateMs();
-	bool heartbeat_active = serial_hil_receiver.hasReceivedPacket() &&
-	                        last_packet_ms != 0 &&
-	                        (now - last_packet_ms) < serial_hil_receiver.connectionTimeoutMs();
-	vehicle_metrics.telemetry_connected = heartbeat_active;
-	vehicle_metrics.gnss.telemetry_connected =
-	    telemetry.gnss.seq > 0 && !serial_hil_receiver.isGnssTimedOut();
-	vehicle_metrics.attitude_telemetry_connected =
-	    telemetry.attitude.seq > 0 && !serial_hil_receiver.isAttitudeTimedOut();
+	vehicle_metrics.telemetry_connected = serial_hil_receiver.isConnected();
+	vehicle_metrics.gnss.telemetry_connected = serial_hil_receiver.isGnssConnected();
+	vehicle_metrics.attitude_telemetry_connected = serial_hil_receiver.isAttitudeConnected();
 	vehicle_metrics.heartbeat_seq = telemetry.motion.seq +
 	                                telemetry.attitude.seq +
 	                                telemetry.gnss.seq +
@@ -403,8 +397,8 @@ void loop()
 		wifi::retryConnect();
 	}
 
-	// 3. UI Render (every 60ms ~ 16 FPS for smooth updates without flickering)
-	if (now - last_ui_tick >= 60)
+	// 3. UI Render (configured interval; default ~30 FPS)
+	if (now - last_ui_tick >= HALO_UI_RENDER_INTERVAL_MS)
 	{
 		last_ui_tick = now;
 		screen_manager.render(vehicle_metrics);

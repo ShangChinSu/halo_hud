@@ -51,6 +51,8 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.attitude.qz = message.payload.attitude.qz;
         telemetry_state_.attitude.seq++;
         last_attitude_update_ms_ = now;
+        attitude_connection_latched_ = true;
+        attitude_disconnect_pending_ms_ = 0;
         break;
     case bike_hud_TelemetryEnvelope_gnss_tag:
         telemetry_state_.gnss.lat_deg = message.payload.gnss.lat_deg;
@@ -66,6 +68,8 @@ void SerialHilReceiver::processDelimitedFrame()
         telemetry_state_.gnss.speed_mps = message.payload.gnss.speed_mps;
         telemetry_state_.gnss.seq++;
         last_gnss_update_ms_ = now;
+        gnss_connection_latched_ = true;
+        gnss_disconnect_pending_ms_ = 0;
         break;
     case bike_hud_TelemetryEnvelope_imu_tag:
         telemetry_state_.imu.ax_mps2 = message.payload.imu.ax_mps2;
@@ -100,6 +104,8 @@ void SerialHilReceiver::processDelimitedFrame()
     }
 
     received_packet_ = true;
+    connection_latched_ = true;
+    connection_disconnect_pending_ms_ = 0;
     last_update_ms_ = now;
     rx_length_ = 0;
 }
@@ -167,4 +173,67 @@ bool SerialHilReceiver::isAttitudeTimedOut() const
         return true;
     }
     return (millis() - last_attitude_update_ms_) >= connection_timeout_ms_;
+}
+
+bool SerialHilReceiver::isConnected() const
+{
+    const uint32_t now = millis();
+    bool packet_active = received_packet_ &&
+                         last_update_ms_ != 0 &&
+                         (now - last_update_ms_) < connection_timeout_ms_;
+    if (packet_active)
+    {
+        connection_latched_ = true;
+        connection_disconnect_pending_ms_ = 0;
+        return true;
+    }
+    if (connection_disconnect_pending_ms_ == 0)
+    {
+        connection_disconnect_pending_ms_ = now;
+    }
+    if ((now - connection_disconnect_pending_ms_) >= HALO_CONNECTION_DEBOUNCE_MS)
+    {
+        connection_latched_ = false;
+    }
+    return connection_latched_;
+}
+
+bool SerialHilReceiver::isGnssConnected() const
+{
+    const uint32_t now = millis();
+    if (!isGnssTimedOut())
+    {
+        gnss_connection_latched_ = true;
+        gnss_disconnect_pending_ms_ = 0;
+        return true;
+    }
+    if (gnss_disconnect_pending_ms_ == 0)
+    {
+        gnss_disconnect_pending_ms_ = now;
+    }
+    if ((now - gnss_disconnect_pending_ms_) >= HALO_CONNECTION_DEBOUNCE_MS)
+    {
+        gnss_connection_latched_ = false;
+    }
+    return gnss_connection_latched_;
+}
+
+bool SerialHilReceiver::isAttitudeConnected() const
+{
+    const uint32_t now = millis();
+    if (!isAttitudeTimedOut())
+    {
+        attitude_connection_latched_ = true;
+        attitude_disconnect_pending_ms_ = 0;
+        return true;
+    }
+    if (attitude_disconnect_pending_ms_ == 0)
+    {
+        attitude_disconnect_pending_ms_ = now;
+    }
+    if ((now - attitude_disconnect_pending_ms_) >= HALO_CONNECTION_DEBOUNCE_MS)
+    {
+        attitude_connection_latched_ = false;
+    }
+    return attitude_connection_latched_;
 }

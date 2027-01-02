@@ -19,6 +19,9 @@ public:
     bool isMotionTimedOut() const;
     bool isGnssTimedOut() const;
     bool isAttitudeTimedOut() const;
+    bool isConnected() const;
+    bool isGnssConnected() const;
+    bool isAttitudeConnected() const;
     uint32_t lastPacketUpdateMs() const { return last_update_ms_; }
     uint32_t timeoutMs() const { return timeout_ms_; }
     void setTimeoutMs(uint32_t timeout_ms) { timeout_ms_ = timeout_ms; }
@@ -41,4 +44,10 @@ private:
     uint32_t connection_timeout_ms_ = HALO_CONNECTION_TIMEOUT_MS;
     bool received_packet_;
     bool received_motion_packet_ = false;
+    mutable bool connection_latched_ = false;
+    mutable bool gnss_connection_latched_ = false;
+    mutable bool attitude_connection_latched_ = false;
+    mutable uint32_t connection_disconnect_pending_ms_ = 0;
+    mutable uint32_t gnss_disconnect_pending_ms_ = 0;
+    mutable uint32_t attitude_disconnect_pending_ms_ = 0;
 };
