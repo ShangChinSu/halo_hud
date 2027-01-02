@@ -69,7 +69,7 @@ def main():
 </head>
 <body>
     <h1>Halo HUD UI Snapshots</h1>
-    <p>240 x 240 headless rendering results.</p>
+    <p>240 x 240 circular halo headless rendering results.</p>
     <main class="grid">
         {''.join(cards)}
     </main>

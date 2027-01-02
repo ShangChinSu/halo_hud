@@ -67,10 +67,19 @@ bool writeBmp(const std::string& path, const uint16_t* rgb565)
     {
         for (int32_t x = 0; x < 240; ++x)
         {
-            uint16_t px = rgb565[y * 240 + x];
-            uint8_t red = expand5(px >> 11);
-            uint8_t green = expand6((px >> 5) & 0x3F);
-            uint8_t blue = expand5(px & 0x1F);
+            float dx = static_cast<float>(x) - 119.5f;
+            float dy = static_cast<float>(239 - y) - 119.5f;
+            uint8_t red = 0;
+            uint8_t green = 0;
+            uint8_t blue = 0;
+
+            if (dx * dx + dy * dy <= 120.0f * 120.0f)
+            {
+                uint16_t px = rgb565[y * 240 + x];
+                red = expand5(px >> 11);
+                green = expand6((px >> 5) & 0x3F);
+                blue = expand5(px & 0x1F);
+            }
             uint8_t bgr[3] = {blue, green, red};
             std::fwrite(bgr, sizeof(bgr), 1, file);
         }

@@ -42,7 +42,8 @@ these snapshots automatically.
 
 In GitHub Actions, the workflow converts the BMP snapshots to PNG and uploads
 them as the `halo-hud-ui-snapshots` artifact. Open the completed workflow run
-and download that artifact to inspect all screen results.
+and download that artifact to inspect all screen results. PNG exports use a
+circular 240 x 240 halo mask, with pixels outside the screen made transparent.
 
 After a successful push to `main`, the workflow also publishes a browser-ready
 snapshot gallery to GitHub Pages. The gallery URL is:

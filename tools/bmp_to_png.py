@@ -34,7 +34,10 @@ def read_bmp(path):
         row = bytearray(b"\x00")
         for x in range(width):
             blue, green, red = data[source + x * 3:source + x * 3 + 3]
-            row.extend((red, green, blue))
+            dx = x - 119.5
+            dy = y - 119.5
+            alpha = 255 if dx * dx + dy * dy <= 120.0 * 120.0 else 0
+            row.extend((red, green, blue, alpha))
         rows.append(bytes(row))
 
     return width, height, b"".join(rows)
@@ -52,7 +55,7 @@ def png_chunk(chunk_type, payload):
 
 
 def write_png(path, width, height, rgba_rows):
-    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     payload = (
         b"\x89PNG\r\n\x1a\n"
         + png_chunk(b"IHDR", header)
